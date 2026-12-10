@@ -1,26 +1,8 @@
 -- MovieMatch | ETL MovieLens + TMDB
 -- Este SQL se ejecuta desde preparar_datos.py.
 -- Las rutas entre {{...}} se sustituyen por rutas locales previamente escapadas.
--- 1. Importar los CSV originales conservando todos los campos como texto.
--- El esquema de la fuente queda disponible para inspeccionar problemas.
-CREATE OR REPLACE TABLE ml_movies_raw AS
-SELECT * FROM read_csv({{MOVIES_CSV}}, header = true, all_varchar = true);
-CREATE OR REPLACE TABLE ml_links_raw AS
-SELECT * FROM read_csv({{LINKS_CSV}}, header = true, all_varchar = true);
-CREATE OR REPLACE TABLE ml_ratings_raw AS
-SELECT * FROM read_csv({{RATINGS_CSV}}, header = true, all_varchar = true);
--- Algunos registros de la fuente TMDB tienen una estructura irregular.
--- Se omiten solo las filas del CSV con errores de lectura.
-CREATE OR REPLACE TABLE tmdb_raw AS
-SELECT * FROM read_csv(
-    {{TMDB_CSV}},
-    header = true,
-    all_varchar = true,
-    ignore_errors = true,
-    null_padding = true,
-    max_line_size = 2000000
-);
--- 2. Catálogo base de MovieLens: título, año y géneros traducidos.
+
+-- 1. Catálogo MovieLens: importar, separar año y traducir géneros.
 CREATE OR REPLACE TABLE ml_peliculas AS
 SELECT
     TRY_CAST(movieId AS BIGINT) AS movieId,
@@ -38,29 +20,26 @@ SELECT
         WHEN 'Comedy' THEN 'Comedia'
         WHEN 'Crime' THEN 'Crimen'
         WHEN 'Documentary' THEN 'Documental'
-        WHEN 'Drama' THEN 'Drama'
         WHEN 'Fantasy' THEN 'Fantasía'
         WHEN 'Film-Noir' THEN 'Cine negro'
         WHEN 'Horror' THEN 'Terror'
-        WHEN 'IMAX' THEN 'IMAX'
-        WHEN 'Musical' THEN 'Musical'
         WHEN 'Mystery' THEN 'Misterio'
-        WHEN 'Romance' THEN 'Romance'
         WHEN 'Sci-Fi' THEN 'Ciencia ficción'
         WHEN 'Thriller' THEN 'Suspense'
         WHEN 'War' THEN 'Bélica'
         WHEN 'Western' THEN 'Wéstern'
         ELSE g END)
     END AS generos
-FROM ml_movies_raw;
--- 3. Relación con proveedores externos, sin perder ceros de IMDb.
+FROM read_csv({{MOVIES_CSV}}, header = true, all_varchar = true);
+
+-- 2. Identificadores externos, conservando los ceros de IMDb.
 CREATE OR REPLACE TABLE ml_enlaces AS
 WITH l AS (
     SELECT
         TRY_CAST(movieId AS BIGINT) AS movieId,
         TRY_CAST(NULLIF(TRIM(tmdbId), '') AS BIGINT) AS tmdbId,
         TRY_CAST(REGEXP_REPLACE(LOWER(TRIM(imdbId)), '^tt', '') AS BIGINT) AS imdb_num
-    FROM ml_links_raw
+    FROM read_csv({{LINKS_CSV}}, header = true, all_varchar = true)
 )
 SELECT
     movieId, tmdbId, imdb_num,
@@ -69,34 +48,20 @@ SELECT
                            CAST(GREATEST(7, LENGTH(CAST(imdb_num AS VARCHAR))) AS INTEGER), '0')
     END AS imdbId
 FROM l;
--- 4. Normalizar metadatos TMDB: IDs numéricos y sinopsis.
--- No se emparejan registros por título: únicamente mediante tmdbId +
--- una validación adicional de IMDb cuando los dos proveedores lo incluyen.
+
+-- 3. Normalizar TMDB. Se admiten filas incompletas y se omiten errores de lectura.
 CREATE OR REPLACE TABLE tmdb_limpio AS
 SELECT
     TRY_CAST(TRIM(id) AS BIGINT) AS tmdbId,
     TRY_CAST(REGEXP_REPLACE(LOWER(TRIM(imdb_id)), '^tt', '') AS BIGINT) AS imdb_num,
     NULLIF(TRIM(REGEXP_REPLACE(overview, '\s+', ' ', 'g')), '') AS sinopsis,
     TRY_CAST(SUBSTR(release_date, 1, 4) AS INTEGER) AS anio_tmdb
-FROM tmdb_raw;
--- 5. Seleccionar una sola sinopsis válida por película de MovieLens.
--- Hay algunos tmdbId duplicados; se prioriza coincidencia IMDb, año y
--- extensión de la sinopsis. IMDb incompatibles se excluyen.
+FROM read_csv({{TMDB_CSV}}, header = true, all_varchar = true,
+              ignore_errors = true, null_padding = true, max_line_size = 2000000);
+
+-- 4. Elegir la mejor sinopsis por movieId: IMDb, cercanía del año y longitud.
 CREATE OR REPLACE TABLE tmdb_coincidencias AS
-SELECT
-    m.movieId,
-    t.sinopsis,
-    t.anio_tmdb,
-    ROW_NUMBER() OVER (
-        PARTITION BY m.movieId
-        ORDER BY
-            CASE WHEN e.imdb_num IS NOT NULL AND t.imdb_num = e.imdb_num
-                 THEN 1 ELSE 0 END DESC,
-            CASE WHEN m.anio IS NOT NULL AND t.anio_tmdb IS NOT NULL
-                 THEN ABS(m.anio - t.anio_tmdb) ELSE 999 END ASC,
-            LENGTH(t.sinopsis) DESC,
-            t.sinopsis ASC
-    ) AS prioridad
+SELECT m.movieId, t.sinopsis, t.anio_tmdb
 FROM ml_peliculas m
 JOIN ml_enlaces e ON m.movieId = e.movieId
 JOIN tmdb_limpio t ON e.tmdbId = t.tmdbId
@@ -107,8 +72,19 @@ WHERE t.sinopsis IS NOT NULL
         'no description available', 'no description available.',
         'nan', 'none'
   )
-  AND (e.imdb_num IS NULL OR t.imdb_num IS NULL OR e.imdb_num = t.imdb_num);
--- 6. Dimensión maestra: todas las películas, aunque falte sinopsis.
+  AND (e.imdb_num IS NULL OR t.imdb_num IS NULL OR e.imdb_num = t.imdb_num)
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY m.movieId
+    ORDER BY
+        CASE WHEN e.imdb_num IS NOT NULL AND t.imdb_num = e.imdb_num
+             THEN 1 ELSE 0 END DESC,
+        CASE WHEN m.anio IS NOT NULL AND t.anio_tmdb IS NOT NULL
+             THEN ABS(m.anio - t.anio_tmdb) ELSE 999 END ASC,
+        LENGTH(t.sinopsis) DESC,
+        t.sinopsis ASC
+) = 1;
+
+-- 5. Catálogo maestro: todas las películas, aunque falte sinopsis.
 CREATE OR REPLACE TABLE peliculas AS
 SELECT
     m.movieId,
@@ -120,20 +96,22 @@ SELECT
     c.sinopsis
 FROM ml_peliculas m
 LEFT JOIN ml_enlaces e ON m.movieId = e.movieId
-LEFT JOIN tmdb_coincidencias c ON m.movieId = c.movieId AND c.prioridad = 1;
--- 7. Subconjunto de Qdrant: únicamente películas con sinopsis aprovechable.
+LEFT JOIN tmdb_coincidencias c ON m.movieId = c.movieId;
+
+-- 6. Catálogo de Qdrant: solo películas con sinopsis.
 CREATE OR REPLACE TABLE peliculas_qdrant AS
 SELECT movieId, titulo, anio, generos, tmdbId, imdbId, sinopsis
 FROM peliculas
 WHERE sinopsis IS NOT NULL;
--- 8. Datos para el futuro grafo NebulaGraph.
+
+-- 7. Usuarios, valoraciones y géneros para NebulaGraph.
 CREATE OR REPLACE TABLE valoraciones AS
 SELECT
     TRY_CAST(userId AS BIGINT) AS userId,
     TRY_CAST(movieId AS BIGINT) AS movieId,
     TRY_CAST(rating AS DOUBLE) AS puntuacion,
     TRY_CAST(timestamp AS BIGINT) AS timestamp
-FROM ml_ratings_raw;
+FROM read_csv({{RATINGS_CSV}}, header = true, all_varchar = true);
 CREATE OR REPLACE TABLE usuarios AS
 SELECT DISTINCT userId FROM valoraciones WHERE userId IS NOT NULL;
 CREATE OR REPLACE TABLE peliculas_generos AS
