@@ -12,7 +12,7 @@ Los comandos se ejecutan desde la raíz del repositorio con `.venv` activado.
 | `consultas_ejemplo.sql` | Incluye cinco consultas didácticas sobre DuckDB: recuentos, películas sin sinopsis, duplicados, integridad referencial y valoraciones. |
 
 Las dos fuentes se descargan manualmente desde el navegador según el README;
-el ETL solo valida y transforma los archivos locales.
+el ETL comprueba su existencia y transforma los archivos locales.
 
 **Objetivo:** observar cómo un catálogo integrado en DuckDB se consulta como vectores
 en Qdrant y como relaciones en NebulaGraph. Entrega los comandos, una muestra de
@@ -28,7 +28,7 @@ script. Necesitas Git, Python 3.11, Docker Desktop con Compose e Internet.
 | Herramientas y clon | Versiones y directorio del proyecto | ¿Qué diferencia hay entre Git y Python? |
 | Entorno virtual | Ruta de `sys.executable` y `pip check` | ¿Por qué instalar dentro de `.venv`? |
 | Servicios y registro | `docker compose ps` y mensaje de host ONLINE | ¿Por qué no esperar primero a `storaged`? |
-| Fuentes y ETL | Rutas, informe y recuentos | ¿Por qué se conservan más películas en DuckDB? |
+| Fuentes y ETL | Rutas, checksum manual y recuentos | ¿Por qué se conservan más películas en DuckDB? |
 | Cargas | Resúmenes de Qdrant y NebulaGraph | ¿Qué representa cada ID? |
 | Interfaz | Búsqueda y cambio de perfil | ¿Qué base resuelve cada bloque de la pantalla? |
 

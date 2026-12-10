@@ -339,14 +339,14 @@ CSV con Excel: su contenido debe conservar el MD5 de referencia
 `42bf3ef8c208a01a4776955875978b1e`. No se necesita una clave de TMDB: se utiliza la
 copia publicada en Zenodo, no su API.
 
-**Ambos datasets se descargan manualmente antes del ETL.** Comprueba sus rutas y
-el checksum sin abrir ni modificar la base de datos (mismo comando en ambos sistemas):
+**Ambos datasets se descargan manualmente antes del ETL.** Comprueba manualmente
+el MD5 del CSV de TMDB (mismo comando en ambos sistemas):
 
 ```text
-python -c "from scripts.preparar_datos import comprobar_fuentes, verificar_tmdb, TMDB; comprobar_fuentes(TMDB); verificar_tmdb(TMDB); print('Fuentes locales disponibles y MD5 correcto.')"
+python -c "import hashlib; from pathlib import Path; print(hashlib.md5(Path('datos/fuentes/movies_metadata.csv').read_bytes()).hexdigest())"
 ```
 
-Si falta un CSV, el error indica su ruta y la página de descarga. Si el MD5 difiere,
+Compara la salida con el MD5 indicado arriba. Si difiere,
 vuelve a descargar el archivo original desde Zenodo. El ETL no descarga ni repara
 las fuentes automáticamente. La descarga inicial del modelo E5 en la etapa 8 se mantiene.
 
@@ -356,8 +356,7 @@ las fuentes automáticamente. La descarga inicial del modelo E5 en la etapa 8 se
 python -m integracion.preparar_datos
 ```
 
-Primero se comprueban los cuatro CSV locales y el MD5 de TMDB; si fallan, no se
-abre DuckDB. El SQL de `integracion/preparar_catalogo.sql` cruza MovieLens con TMDB por `tmdbId`,
+El ETL comprueba que existen los cuatro CSV locales antes de abrir DuckDB. El SQL de `integracion/preparar_catalogo.sql` cruza MovieLens con TMDB por `tmdbId`,
 comprueba IMDb cuando está disponible, resuelve coincidencias y normaliza sinopsis y
 géneros. Conserva todo el catálogo maestro en `datos/moviematch.duckdb`.
 
@@ -367,19 +366,17 @@ géneros. Conserva todo el catálogo maestro en `datos/moviematch.duckdb`.
 
 La validez de sinopsis se decide una vez en el SQL (texto normalizado, al menos 40
 caracteres y no un marcador de ausencia). No se añaden filtros por año ni género.
-El ETL valida claves, referencias y notas y genera:
+Las tablas se construyen en una transacción. Qdrant lee directamente DuckDB;
+para NebulaGraph se generan cuatro CSV:
 
 ```text
-datos/procesados/peliculas_qdrant.parquet
 datos/procesados/peliculas_nebula.csv
 datos/procesados/usuarios_nebula.csv
 datos/procesados/valoraciones_nebula.csv
 datos/procesados/peliculas_generos_nebula.csv
-datos/reporte_etl.json
 ```
 
 La consola debe terminar con `ETL completado: 9742 películas, 9494 con sinopsis`.
-Consulta el informe con `python -m json.tool datos/reporte_etl.json`.
 Las cifras corresponden a las fuentes de referencia; si difieren, investiga la fuente.
 Este comando reconstruye las tablas locales: no lo repitas para iniciar la aplicación.
 Si solo faltan exportaciones y DuckDB existe, usa `python -m integracion.preparar_datos --solo-exportar`.
