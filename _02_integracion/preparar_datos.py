@@ -62,7 +62,8 @@ def integrar_peliculas():
     sinopsis_por_imdb = {}
     for fila in leer_csv(CSV["TMDB_CSV"]):
         imdb_id = (fila["imdb_id"] or "").strip()
-        # Conservar los espacios Unicode interiores del texto de referencia.
+
+        # Limpiamos la sinopsis, eliminando saltos de línea y espacios innecesarios.
         sinopsis = re.sub(r"[ \t\n\r\f]+", " ", fila["overview"] or "").strip()
         if not imdb_id or len(sinopsis) < 40:
             continue
@@ -102,20 +103,6 @@ def integrar_peliculas():
         })
 
     return catalogo
-
-
-# Escribe una lista de diccionarios en un CSV con las columnas indicadas.
-def escribir_csv(ruta, columnas, filas):
-    with ruta.open("w", encoding="utf-8", newline="") as archivo:
-        escritor = csv.DictWriter(
-            archivo,
-            fieldnames=columnas,
-            extrasaction="ignore",
-            lineterminator="\n",
-        )
-        escritor.writeheader()
-        escritor.writerows(filas)
-
 
 # Genera el catálogo JSON para Qdrant y los cuatro CSV de NebulaGraph.
 def exportar(catalogo, valoraciones):
@@ -157,10 +144,16 @@ def exportar(catalogo, valoraciones):
             filtradas.append(fila)
 
     # 5. Definir las columnas y los registros de los cuatro CSV.
+
+    # Crear una lista de diccionarios con el identificador de cada usuario único.
+    registros_usuarios = []
+    for usuario in sorted(usuarios):
+        registros_usuarios.append({"userId": usuario})
+
     tablas = {
-        "peliculas": ("movieId titulo anio imdbId".split(), peliculas),
-        "usuarios": (["userId"], [{"userId": usuario} for usuario in sorted(usuarios)]),
-        "valoraciones": ("userId movieId puntuacion timestamp".split(), filtradas),
+        "peliculas": (["movieId", "titulo", "anio", "imdbId"], peliculas),
+        "usuarios": (["userId"], registros_usuarios),
+        "valoraciones": (["userId", "movieId", "puntuacion", "timestamp"], filtradas),
         "peliculas_generos": (["movieId", "genero"], relaciones),
     }
 
@@ -169,6 +162,19 @@ def exportar(catalogo, valoraciones):
     carpeta_nebula.mkdir(parents=True, exist_ok=True)
     for nombre, (columnas, filas) in tablas.items():
         escribir_csv(carpeta_nebula / f"{nombre}_nebula.csv", columnas, filas)
+
+
+# Escribe una lista de diccionarios en un CSV con las columnas indicadas.
+def escribir_csv(ruta, columnas, filas):
+    with ruta.open("w", encoding="utf-8", newline="") as archivo:
+        escritor = csv.DictWriter(
+            archivo,
+            fieldnames=columnas,
+            extrasaction="ignore",
+            lineterminator="\n",
+        )
+        escritor.writeheader()
+        escritor.writerows(filas)
 
 
 # Coordina el proceso completo de integración y preparación de los datos.
