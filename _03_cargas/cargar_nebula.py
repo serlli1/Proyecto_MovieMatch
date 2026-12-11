@@ -1,7 +1,6 @@
 """Importa por lotes los cuatro CSV del catálogo integrado en NebulaGraph."""
 
 import csv
-import os
 import json
 import sys
 import time
@@ -46,36 +45,31 @@ def conectar(usar_espacio=True):
 # Ejecuta una consulta nGQL y devuelve sus filas como diccionarios.
 def ejecutar(sesion, consulta):
 
-    # 1. Ejecutar la consulta y comprobar el resultado.
+    # 1. Ejecutar la consulta.
     resultado = sesion.execute(consulta)
+
+    # 2. Comprobar que la consulta se ha ejecutado correctamente.
     if not resultado.is_succeeded():
         raise RuntimeError(f"NebulaGraph: {resultado.error_msg()}")
 
-    # 2. Convertir los resultados a tipos de Python.
-    filas = []
-    for indice in range(resultado.row_size()):
-        fila = {}
-        for nombre, valor in zip(resultado.keys(), resultado.row_values(indice)):
-            fila[nombre] = valor.cast_primitive()
-        filas.append(fila)
-
-    return filas
+    # 3. Devolver los resultados como una lista de diccionarios.
+    return resultado.as_primitive()
 
 
 # Lee los cuatro CSV generados durante el ETL.
-def leer_csv():
+def leer_csvs():
 
-    # 1. Crear un diccionario para almacenar las cuatro tablas.
-    tablas = {}
+    # 1. Crear un diccionario para almacenar los datos de los cuatro CSV.
+    csvs = {}
 
     # 2. Leer los cuatro archivos de carga.
     for nombre in ("peliculas", "usuarios", "valoraciones", "peliculas_generos"):
         ruta = DATOS / f"{nombre}_nebula.csv"
         archivo = ruta.open(encoding="utf-8", newline="")
-        tablas[nombre] = list(csv.DictReader(archivo))
+        csvs[nombre] = list(csv.DictReader(archivo))
         archivo.close()
 
-    return tablas
+    return csvs
 
 
 # Registra el servidor de almacenamiento y comprueba su disponibilidad.
@@ -133,72 +127,69 @@ def insertar_lotes(sesion, sentencia, valores):
 
 
 # Construye e inserta todos los vértices y relaciones del grafo.
-def importar(sesion, tablas):
+def importar(sesion, csvs):
 
     # 1. Crear los vértices de las películas.
-    valores = []
-    for fila in tablas["peliculas"]:
-
-        movie_id = int(fila["movieId"])
+    datos_peliculas = []
+    for fila in csvs["peliculas"]:
+        movie_id = fila["movieId"]
         titulo = json.dumps(fila["titulo"], ensure_ascii=False)
+        anio = fila["anio"] or "NULL"
 
-        # Convertir el año a entero o utilizar NULL si no existe.
-        anio = "NULL"
-        if fila["anio"]:
-            anio = str(int(fila["anio"]))
+        datos_peliculas.append(f'"pelicula:{movie_id}":({movie_id}, {titulo}, {anio})')
 
-        valores.append(f'"pelicula:{movie_id}":({movie_id}, {titulo}, {anio})')
-
-    insertar_lotes(sesion, "INSERT VERTEX Pelicula(movieId, titulo, anio)", valores)
+    insertar_lotes(sesion, "INSERT VERTEX Pelicula(movieId, titulo, anio)", datos_peliculas)
 
     # 2. Crear los vértices de los usuarios.
-    valores = []
-    for fila in tablas["usuarios"]:
-        user_id = int(fila["userId"])
-        valores.append(f'"usuario:{user_id}":({user_id})')
+    datos_usuarios = []
+    for fila in csvs["usuarios"]:
+        user_id = fila["userId"]
 
-    insertar_lotes(sesion, "INSERT VERTEX Usuario(userId)", valores)
+        datos_usuarios.append(f'"usuario:{user_id}":({user_id})')
+
+    insertar_lotes(sesion, "INSERT VERTEX Usuario(userId)", datos_usuarios)
 
     # 3. Crear los vértices de los géneros.
     generos = set()
-    for fila in tablas["peliculas_generos"]:
+    for fila in csvs["peliculas_generos"]:
         generos.add(fila["genero"])
 
-    valores = []
-    for genero in sorted(generos):
-        identificador = json.dumps("genero:" + genero, ensure_ascii=False)
+    datos_generos = []
+    for genero in generos:
+        identificador = json.dumps(f"genero:{genero}", ensure_ascii=False)
         nombre = json.dumps(genero, ensure_ascii=False)
-        valores.append(f"{identificador}:({nombre})")
 
-    insertar_lotes(sesion, "INSERT VERTEX Genero(nombre)", valores)
+        datos_generos.append(f"{identificador}:({nombre})")
+
+    insertar_lotes(sesion, "INSERT VERTEX Genero(nombre)", datos_generos)
 
     # 4. Crear las relaciones VALORA entre usuarios y películas.
-    valores = []
-    for fila in tablas["valoraciones"]:
-        usuario = int(fila["userId"])
-        pelicula = int(fila["movieId"])
-        nota = float(fila["puntuacion"])
+    datos_valoraciones = []
+    for fila in csvs["valoraciones"]:
+        usuario = fila["userId"]
+        pelicula = fila["movieId"]
+        nota = fila["puntuacion"]
 
-        valores.append(f'"usuario:{usuario}"->"pelicula:{pelicula}":({nota})')
+        datos_valoraciones.append(f'"usuario:{usuario}"->"pelicula:{pelicula}":({nota})')
 
-    insertar_lotes(sesion, "INSERT EDGE VALORA(puntuacion)", valores)
+    insertar_lotes(sesion, "INSERT EDGE VALORA(puntuacion)", datos_valoraciones)
 
     # 5. Crear las relaciones PERTENECE_A entre películas y géneros.
-    valores = []
-    for fila in tablas["peliculas_generos"]:
-        pelicula = int(fila["movieId"])
-        genero = json.dumps("genero:" + fila["genero"], ensure_ascii=False)
+    datos_peliculas_generos = []
+    for fila in csvs["peliculas_generos"]:
+        pelicula = fila["movieId"]
+        genero = json.dumps(f'genero:{fila["genero"]}', ensure_ascii=False)
 
-        valores.append(f'"pelicula:{pelicula}"->{genero}:()')
+        datos_peliculas_generos.append(f'"pelicula:{pelicula}"->{genero}:()')
 
-    insertar_lotes(sesion, "INSERT EDGE PERTENECE_A()", valores)
+    insertar_lotes(sesion, "INSERT EDGE PERTENECE_A()", datos_peliculas_generos)
 
 
 # Coordina el proceso completo de carga de los datos en NebulaGraph.
 def main():
 
     # 1. Leer los cuatro archivos CSV generados durante el ETL.
-    tablas = leer_csv()
+    csvs = leer_csvs()
 
     # 2. Establecer una sesión con NebulaGraph.
     pool, sesion = conectar(usar_espacio=False)
@@ -211,7 +202,7 @@ def main():
         preparar_grafo(sesion)
 
         # 2.3. Insertar los vértices y las relaciones.
-        importar(sesion, tablas)
+        importar(sesion, csvs)
 
     finally:
         # 2.4. Liberar la sesión y cerrar las conexiones.
@@ -220,10 +211,10 @@ def main():
 
     # 3. Mostrar el resumen de los registros importados.
     print(
-        f"Grafo preparado: {len(tablas['peliculas'])} películas, "
-        f"{len(tablas['usuarios'])} usuarios, "
-        f"{len(tablas['valoraciones'])} valoraciones y "
-        f"{len(tablas['peliculas_generos'])} relaciones "
+        f"Grafo preparado: {len(csvs['peliculas'])} películas, "
+        f"{len(csvs['usuarios'])} usuarios, "
+        f"{len(csvs['valoraciones'])} valoraciones y "
+        f"{len(csvs['peliculas_generos'])} relaciones "
         "película–género importadas."
     )
 
