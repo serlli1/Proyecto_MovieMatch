@@ -9,7 +9,7 @@ Carpeta de configuración de la interfaz web de MovieMatch.
 La aplicación se inicia desde la raíz del repositorio con:
 
 ```bash
-python -m streamlit run aplicacion/app.py --server.address 127.0.0.1
+python -m streamlit run _05_aplicacion/app.py --server.address 127.0.0.1
 ```
 
-Esta carpeta **no** contiene las consultas ni la lógica de recomendación: están en `consultas/` y `aplicacion/`.
+Esta carpeta **no** contiene las consultas ni la lógica de recomendación: están en `_04_consultas/` y `_05_aplicacion/`.

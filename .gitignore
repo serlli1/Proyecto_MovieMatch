@@ -20,11 +20,10 @@ __pycache__/
 qdrant_storage/
 qdrant_data/
 nebula_data/
-datos/*.duckdb*
-datos/fuentes/
-datos/procesados/
-datos/catalogo_*.json
-datos/reporte_*.json
+/_01_datos/01_fuentes/
+/_01_datos/02_procesados/
+_01_datos/catalogo_*.json
+_01_datos/reporte_*.json
 *.zip
 
 # Copias antiguas locales
@@ -32,7 +31,7 @@ app_anterior.py
 MovieMatch_actualizacion_Streamlit/
 
 # Copias de recuperación del grafo
-datos/respaldos_nebula/
+_01_datos/respaldos_nebula/
 
 # Caché de consultas E5
-datos/consultas_e5.sqlite*
+_01_datos/consultas_e5.sqlite*

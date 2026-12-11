@@ -1,7 +1,7 @@
-"""Uso: python -m aplicacion.buscar "viajes espaciales" --genero "Ciencia ficción"""
+"""Uso: python -m _05_aplicacion.buscar "viajes espaciales" --genero "Ciencia ficción"""
 import argparse
 
-from consultas.motor import buscar_semanticamente
+from _04_consultas.motor import buscar_semanticamente
 
 
 def main():

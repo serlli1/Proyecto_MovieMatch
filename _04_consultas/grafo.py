@@ -77,7 +77,7 @@ def top_comunidad():
 
 
 def colaborativas(user_id, valoradas):
-    # La afinidad y la puntuación se calculan en el grafo, no en Python.
+    # Excluir todo el historial, incluso las películas con puntuaciones bajas.
     excluidas = []
     for pelicula in valoradas:
         excluidas.append(int(pelicula["movieId"]))
@@ -95,39 +95,18 @@ def colaborativas(user_id, valoradas):
         if not vecinos:
             return []
         ids_vecinos = []
-        casos = []
         for vecino in vecinos:
-            identificador = vecino["vid"]
-            coincidencias = vecino["coincidencias"]
-            ids_vecinos.append(identificador)
-            casos.append(f'WHEN "{identificador}" THEN {coincidencias}')
-        # 2. Cada vecino aporta sus coincidencias a las películas que recomienda.
-        peso = "CASE id(u) " + " ".join(casos) + " ELSE 0 END"
+            ids_vecinos.append(vecino["vid"])
+        # 2. Cada usuario similar cuenta como un apoyo, sin pesos adicionales.
         peliculas = ejecutar(sesion, f'''
             MATCH (u:Usuario)-[v:VALORA]->(p:Pelicula)
             WHERE id(u) IN {ids_vecinos} AND v.puntuacion >= 4
                   AND NOT p.Pelicula.movieId IN {excluidas}
             RETURN p.Pelicula.movieId AS movieId, p.Pelicula.titulo AS titulo,
-                   p.Pelicula.anio AS anio, sum({peso}) AS afinidad,
+                   p.Pelicula.anio AS anio,
                    count(DISTINCT u) AS apoyos, avg(v.puntuacion) AS media
-            ORDER BY afinidad DESC, apoyos DESC, media DESC, movieId LIMIT 5
+            ORDER BY apoyos DESC, media DESC, movieId LIMIT 5
         ''')
-        # 3. Añade los géneros de las cinco candidatas elegidas por el grafo.
-        ids = []
-        for pelicula in peliculas:
-            ids.append("pelicula:" + str(pelicula["movieId"]))
-            pelicula["generos"] = []
-        if ids:
-            generos = ejecutar(sesion, f'''
-                MATCH (p:Pelicula)-[:PERTENECE_A]->(g:Genero)
-                WHERE id(p) IN {ids}
-                RETURN p.Pelicula.movieId AS movieId, g.Genero.nombre AS genero
-                ORDER BY genero
-            ''')
-            for pelicula in peliculas:
-                for genero in generos:
-                    if genero["movieId"] == pelicula["movieId"]:
-                        pelicula["generos"].append(genero["genero"])
         return peliculas
 
 
