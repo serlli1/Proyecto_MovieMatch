@@ -197,7 +197,7 @@ que termina el `with` antes de `exit()`. No pegues indicadores `>>>` ni el delim
 Markdown. Funciona igual en el intérprete de macOS y de Windows.
 
 ```python
-from _04_consultas.motor_nebula import conectar, ejecutar
+from _03_cargas.cargar_nebula import conectar, ejecutar
 from pprint import pprint
 with conectar() as sesion:
     pprint(ejecutar(sesion, 'SHOW HOSTS'))

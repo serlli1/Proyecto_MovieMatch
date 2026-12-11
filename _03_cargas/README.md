@@ -5,7 +5,7 @@ Estos programas trasladan a las bases especializadas los datos **ya preparados p
 | Archivo | Función |
 |---|---|
 | `cargar_qdrant.py` | Lee `_01_datos/02_procesados/catalogo_qdrant.json`, selecciona las películas con sinopsis, elimina la colección de Qdrant si existe y la crea desde cero con sus índices. Genera embeddings E5 de todas las películas por lotes, realiza `upsert()` y comprueba el número final de puntos. |
-| `cargar_nebula.py` | Lee los CSV de `_01_datos/02_procesados/nebula/`, prepara el esquema del grafo, importa usuarios, películas, valoraciones y géneros, y muestra los registros importados. Registra el Storage Host y espera su disponibilidad antes de crear los esquemas. |
+| `cargar_nebula.py` | Lee los CSV de `_01_datos/02_procesados/nebula/`, prepara el esquema del grafo, importa usuarios, películas, valoraciones y géneros, y muestra los registros importados. Registra el Storage Host y espera su disponibilidad antes de crear los esquemas. Define también el espacio y las funciones de conexión y ejecución que reutiliza el motor de consultas. |
 | `__init__.py` | Marca `_03_cargas` como paquete Python. |
 
 En la primera instalación, prepara las dependencias y los datasets y ejecuta desde

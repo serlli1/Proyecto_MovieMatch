@@ -1,48 +1,5 @@
 """Consultas de perfiles y recomendaciones ejecutadas en NebulaGraph."""
-import os
-from contextlib import contextmanager
-
-from nebula3.Config import Config
-from nebula3.gclient.net import ConnectionPool
-
-ESPACIO = "moviematch"
-
-
-@contextmanager
-def conectar(usar_espacio=True):
-    config = Config()
-    config.max_connection_pool_size = 2
-    config.timeout = 30000
-    pool = ConnectionPool()
-    sesion = None
-    try:
-        host = os.getenv("NEBULA_HOST", "127.0.0.1")
-        puerto = int(os.getenv("NEBULA_PORT", "9669"))
-        if not pool.init([(host, puerto)], config):
-            raise ConnectionError("No se pudo conectar con NebulaGraph.")
-        sesion = pool.get_session(
-            os.getenv("NEBULA_USER", "root"), os.getenv("NEBULA_PASSWORD", "nebula")
-        )
-        if usar_espacio:
-            ejecutar(sesion, f"USE {ESPACIO}")
-        yield sesion
-    finally:
-        if sesion is not None:
-            sesion.release()
-        pool.close()
-
-
-def ejecutar(sesion, consulta):
-    resultado = sesion.execute(consulta)
-    if not resultado.is_succeeded():
-        raise RuntimeError(f"NebulaGraph: {resultado.error_msg()}")
-    filas = []
-    for indice in range(resultado.row_size()):
-        fila = {}
-        for nombre, valor in zip(resultado.keys(), resultado.row_values(indice)):
-            fila[nombre] = valor.cast_primitive()
-        filas.append(fila)
-    return filas
+from _03_cargas.cargar_nebula import conectar, ejecutar
 
 
 def usuarios():

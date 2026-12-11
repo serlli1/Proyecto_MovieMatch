@@ -1,6 +1,6 @@
 # Consultas y recomendaciones
 
-Aquí está la **lógica de acceso a Qdrant y NebulaGraph** que comparten la interfaz, el buscador de terminal y los cargadores. Son módulos que normalmente se **importan**, no programas que haya que ejecutar directamente.
+Aquí está la **lógica de acceso a Qdrant y NebulaGraph** que utilizan la interfaz y el buscador de terminal. Son módulos que normalmente se **importan**, no programas que haya que ejecutar directamente.
 
 | Archivo | Función |
 |---|---|
@@ -8,7 +8,7 @@ Aquí está la **lógica de acceso a Qdrant y NebulaGraph** que comparten la int
 | `motor_nebula.py` | Conecta con NebulaGraph y ejecuta consultas de usuarios, perfiles de valoraciones, Top 10, géneros favoritos y recomendaciones colaborativas. |
 | `__init__.py` | Marca `_04_consultas` como paquete Python. |
 
-**Cómo encajan:** `_05_aplicacion/app.py` y `_05_aplicacion/buscar.py` llaman a estas funciones para mostrar resultados. `motor_qdrant.py` importa la colección y la URL desde `_03_cargas/cargar_qdrant.py`, que no depende de consultas. El cargador de NebulaGraph reutiliza la conexión de `motor_nebula.py`.
+**Cómo encajan:** `_05_aplicacion/app.py` y `_05_aplicacion/buscar.py` llaman a estas funciones para mostrar resultados. `motor_qdrant.py` importa la colección y la URL desde `_03_cargas/cargar_qdrant.py`, que no depende de consultas. `motor_nebula.py` importa `conectar()` y `ejecutar()` desde `_03_cargas/cargar_nebula.py`, que define el espacio y no depende de consultas.
 
 Las colaborativas seleccionan hasta 30 usuarios con al menos tres favoritas compartidas (nota ≥4). Las candidatas reciben un apoyo por usuario similar; se ordenan por apoyos, media e ID y se devuelven hasta cinco. Se excluye todo el historial del usuario. Ambos pasos se calculan en nGQL.
 
