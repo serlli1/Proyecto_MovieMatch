@@ -20,43 +20,27 @@ DATOS = Path(__file__).resolve().parents[1] / "_01_datos" / "02_procesados" / "n
 TAM_LOTE = 500
 
 
-# Establece una conexión con NebulaGraph y devuelve el pool y la sesión.
+# Establece una conexión con NebulaGraph.
 def conectar(usar_espacio=True):
 
-    # 1. Configurar el grupo de conexiones.
+    # 1. Configurar las conexiones.
     config = Config()
     config.max_connection_pool_size = 2
     config.timeout = 30000
 
-    host = os.getenv("NEBULA_HOST", "127.0.0.1")
-    puerto = int(os.getenv("NEBULA_PORT", "9669"))
-    usuario = os.getenv("NEBULA_USER", "root")
-    contrasena = os.getenv("NEBULA_PASSWORD", "nebula")
-
-    # 2. Conectar con el servidor y abrir una sesión.
+    # 2. Conectar con el servidor.
     pool = ConnectionPool()
-    sesion = None
+    if not pool.init([("127.0.0.1", 9669)], config):
+        raise ConnectionError("No se pudo conectar con NebulaGraph.")
 
-    try:
-        if not pool.init([(host, puerto)], config):
-            raise ConnectionError("No se pudo conectar con NebulaGraph.")
+    # 3. Abrir una sesión.
+    sesion = pool.get_session("root", "nebula")
 
-        sesion = pool.get_session(usuario, contrasena)
+    # 4. Seleccionar el espacio cuando corresponda.
+    if usar_espacio:
+        ejecutar(sesion, f"USE {ESPACIO}")
 
-        # 3. Seleccionar el espacio cuando corresponda.
-        if usar_espacio:
-            ejecutar(sesion, f"USE {ESPACIO}")
-
-        return pool, sesion
-
-    # 4. Liberar los recursos si falla la conexión.
-    except Exception:
-        try:
-            if sesion is not None:
-                sesion.release()
-        finally:
-            pool.close()
-        raise
+    return pool, sesion
 
 
 # Ejecuta una consulta nGQL y devuelve sus filas como diccionarios.
@@ -79,7 +63,7 @@ def ejecutar(sesion, consulta):
 
 
 # Lee los cuatro CSV generados durante el ETL.
-def leer_fuentes():
+def leer_csv():
 
     # 1. Crear un diccionario para almacenar las cuatro tablas.
     tablas = {}
@@ -227,7 +211,7 @@ def importar(sesion, tablas):
 def main():
 
     # 1. Leer los cuatro archivos CSV generados durante el ETL.
-    tablas = leer_fuentes()
+    tablas = leer_csv()
 
     # 2. Establecer una sesión con NebulaGraph.
     pool, sesion = conectar(usar_espacio=False)
