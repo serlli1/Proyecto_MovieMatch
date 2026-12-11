@@ -4,7 +4,7 @@ Estos programas trasladan a las bases especializadas los datos **ya preparados p
 
 | Archivo | Función |
 |---|---|
-| `cargar_qdrant.py` | Lee `_01_datos/02_procesados/catalogo_qdrant.json`, selecciona las películas con sinopsis, crea o comprueba la colección de Qdrant, genera embeddings E5 de todas las películas por lotes, realiza `upsert()` y comprueba el número final de puntos. |
+| `cargar_qdrant.py` | Lee `_01_datos/02_procesados/catalogo_qdrant.json`, selecciona las películas con sinopsis, elimina la colección de Qdrant si existe y la crea desde cero con sus índices. Genera embeddings E5 de todas las películas por lotes, realiza `upsert()` y comprueba el número final de puntos. |
 | `cargar_nebula.py` | Lee los CSV de `_01_datos/02_procesados/nebula/`, prepara el esquema del grafo, importa usuarios, películas, valoraciones y géneros, y muestra los registros importados. Registra el Storage Host y espera su disponibilidad antes de crear los esquemas. |
 | `__init__.py` | Marca `_03_cargas` como paquete Python. |
 
@@ -24,5 +24,9 @@ La espera de todos los servicios se realiza después de cargar NebulaGraph: el c
 registra `storaged`, reintentando la conexión inicial durante 120 segundos, y espera
 la propagación de esquemas. La importación queda fuera del bucle de conexión.
 
-Cada ejecución del cargador de Qdrant vuelve a calcular todos los embeddings.
-Una colección incompatible provoca un error; no se elimina.
+Cada ejecución del cargador de Qdrant reconstruye completamente `peliculas_e5`:
+elimina la colección existente, crea una nueva con vectores de 768 dimensiones y
+distancia coseno, y crea explícitamente los índices `generos` (keyword) y `anio`
+(integer). Después vuelve a calcular todos los embeddings y carga los puntos por lotes.
+Si el proceso se interrumpe, la colección puede quedar vacía o incompleta; no se
+conserva la colección anterior. No ejecutes este cargador para el arranque habitual.

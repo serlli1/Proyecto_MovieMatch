@@ -27,60 +27,36 @@ def texto_de_pelicula(pelicula):
     return f"{pelicula['sinopsis']} Géneros: {generos}."
 
 
-# Crea la colección de Qdrant o comprueba que la existente es compatible.
+# Crea desde cero la colección de Qdrant y sus índices.
 def preparar_coleccion(db):
 
-    # 1. Definir los campos que se indexarán para realizar búsquedas con filtros.
-    indices = {
-        "generos": models.PayloadSchemaType.KEYWORD,
-        "anio": models.PayloadSchemaType.INTEGER,
-    }
-
-    # Diccionario que almacenará los índices existentes en la colección.
-    esquema = {}
-
-    # 2. Comprobar si la colección ya existe.
+    # 1. Eliminar la colección si ya existe.
     if db.collection_exists(COLECCION):
+        db.delete_collection(COLECCION)
 
-        # 2.1. Recuperar la información y la configuración vectorial.
-        info = db.get_collection(COLECCION)
-        config = info.config.params.vectors
+    # 2. Crear la colección.
+    db.create_collection(
+        collection_name=COLECCION,
+        vectors_config=models.VectorParams(
+            size=DIMENSION,
+            distance=models.Distance.COSINE,
+        ),
+    )
 
-        # 2.2. Comprobar el tipo, la dimensión y la métrica de los vectores.
-        if (
-            not isinstance(config, models.VectorParams)
-            or config.size != DIMENSION
-            or config.distance != models.Distance.COSINE
-        ):
-            raise RuntimeError(
-                f"La colección '{COLECCION}' requiere vectores de {DIMENSION} "
-                "dimensiones y distancia coseno. No se ha modificado."
-            )
+    # 3. Crear los índices de género y año.
+    db.create_payload_index(
+        collection_name=COLECCION,
+        field_name="generos",
+        field_schema=models.PayloadSchemaType.KEYWORD,
+        wait=True,
+    )
 
-        # 2.3. Recuperar los índices existentes y comprobar sus tipos.
-        esquema = info.payload_schema or {}
-        for campo, tipo in indices.items():
-            if campo in esquema and esquema[campo].data_type != tipo:
-                raise RuntimeError(f"El índice '{campo}' debe ser de tipo {tipo.value}.")
-
-    # 3. Crear la colección si todavía no existe.
-    else:
-        db.create_collection(
-            collection_name=COLECCION,
-            vectors_config=models.VectorParams(
-                size=DIMENSION, distance=models.Distance.COSINE
-            ),
-        )
-
-    # 4. Crear los índices de género y año que todavía no existan.
-    for campo, tipo in indices.items():
-        if campo not in esquema:
-            db.create_payload_index(
-                collection_name=COLECCION,
-                field_name=campo,
-                field_schema=tipo,
-                wait=True,
-            )
+    db.create_payload_index(
+        collection_name=COLECCION,
+        field_name="anio",
+        field_schema=models.PayloadSchemaType.INTEGER,
+        wait=True,
+    )
 
 
 # Genera los embeddings de las películas y los inserta por lotes en Qdrant.
@@ -151,7 +127,6 @@ def main():
     # 5. Establecer la conexión con Qdrant y garantizar su cierre con finally.
     db = QdrantClient(url=URL_QDRANT, timeout=30)
     try:
-
         # 5.1. Preparar la colección y sus índices.
         preparar_coleccion(db)
 
@@ -162,6 +137,7 @@ def main():
         total = db.count(COLECCION, exact=True).count
         if total != cargadas:
             raise RuntimeError(f"Se cargaron {cargadas} películas, pero Qdrant contiene {total} puntos.")
+        
     finally:
         # 5.4. Cerrar el cliente de Qdrant.
         db.close()

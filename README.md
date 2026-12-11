@@ -236,8 +236,12 @@ El texto contiene sinopsis y géneros; usa `passage: ` para películas y `query:
 
 La colección es `peliculas_e5`, con `movieId` como ID e índices sobre género y año.
 Se procesan lotes de 64 películas y se calculan embeddings en grupos de 8.
-La primera ejecución puede descargar el modelo. Cada ejecución recalcula todos los
-embeddings y realiza `upsert()`; una colección incompatible provoca un error sin borrarse.
+La primera ejecución puede descargar el modelo. Ejecutar el cargador reconstruye
+completamente `peliculas_e5`: elimina la colección si existe, la crea desde cero
+y crea explícitamente los índices `generos` (keyword) y `anio` (integer).
+Después recalcula todos los embeddings e inserta los puntos por lotes con `upsert()`.
+Si la carga se interrumpe, la colección puede quedar vacía o incompleta; no se
+conserva la colección anterior. No repitas la carga para abrir la aplicación.
 
 Espera `Carga completada: 9492 películas en 'peliculas_e5'`. Comprueba el recuento:
 
