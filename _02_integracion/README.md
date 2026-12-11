@@ -15,7 +15,7 @@ el MD5 de TMDB por separado según el README principal.
 
 El resultado se guarda en `_01_datos/02_procesados/`:
 
-- `catalogo.json`: las 9.742 películas, incluidos valores nulos y listas de géneros.
+- `catalogo_qdrant.json`: las 9.742 películas, incluidos valores nulos y listas de géneros.
   Desacopla el ETL de la generación de embeddings; el cargador selecciona las 9.492 con sinopsis.
 - Cuatro CSV para NebulaGraph: películas con sinopsis y valoraciones, usuarios,
   valoraciones filtradas y relaciones película–género.

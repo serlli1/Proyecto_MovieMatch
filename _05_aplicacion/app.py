@@ -1,8 +1,8 @@
 """Buscador Streamlit: python -m streamlit run _05_aplicacion/app.py."""
 import streamlit as st
 
-from _04_consultas import grafo
-from _04_consultas.motor import (
+from _04_consultas import motor_nebula
+from _04_consultas.motor_qdrant import (
     buscar_semanticamente, obtener_metadatos, obtener_peliculas,
 )
 
@@ -125,7 +125,7 @@ def mostrar_top():
     st.subheader("Top 10 de la comunidad")
     st.caption("Nota media · al menos 20 valoraciones por película")
     try:
-        peliculas = grafo.top_comunidad()
+        peliculas = motor_nebula.top_comunidad()
     except Exception:
         st.info("El Top 10 no está disponible. Comprueba que NebulaGraph está iniciado y cargado.")
         return
@@ -139,7 +139,7 @@ def mostrar_top():
 
 def mostrar_perfil():
     try:
-        usuarios = grafo.usuarios()
+        usuarios = motor_nebula.usuarios()
     except Exception:
         st.info("Los perfiles no están disponibles. Comprueba que NebulaGraph está iniciado y cargado.")
         return
@@ -152,8 +152,8 @@ def mostrar_perfil():
     st.subheader("A usuarios como tú...")
     st.caption("Apoyos: usuarios similares que valoraron la película con 4 estrellas o más.")
     try:
-        valoradas = grafo.perfil(usuario)
-        peliculas = grafo.colaborativas(usuario, valoradas)
+        valoradas = motor_nebula.perfil(usuario)
+        peliculas = motor_nebula.colaborativas(usuario, valoradas)
     except Exception:
         st.info("No se pudieron consultar las recomendaciones. Comprueba NebulaGraph.")
         peliculas = []
@@ -177,7 +177,7 @@ def mostrar_perfil():
     st.subheader("Tus géneros favoritos")
     st.caption("Ordenados por nota media, con al menos 5 películas valoradas en cada género.")
     try:
-        generos = grafo.generos_favoritos(usuario)
+        generos = motor_nebula.generos_favoritos(usuario)
         for genero in generos:
             etiqueta = (
                 f"{genero['genero']} · {genero['media']:.2f}/5 "

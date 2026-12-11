@@ -1,43 +1,22 @@
-"""Modelo y acceso a Qdrant compartidos por la carga y los buscadores."""
-import os
+"""Búsquedas y consultas del catálogo de Qdrant."""
 from contextlib import closing
-from functools import lru_cache
 
-from qdrant_client import QdrantClient, models
+from qdrant_client import models
+from sentence_transformers import SentenceTransformer
 
-# Representación E5 compartida por la carga y las búsquedas.
-COLECCION = "peliculas_e5"
-MODELO = "intfloat/multilingual-e5-base"
-DIMENSION = 768
-TAM_EMBEDDINGS = 8
-URL_QDRANT = os.getenv("QDRANT_URL", "http://127.0.0.1:6333")
+from _03_cargas.cargar_qdrant import COLECCION, cliente
 
 
-@lru_cache(maxsize=1)
-def obtener_modelo():
-    from sentence_transformers import SentenceTransformer
-
-    modelo = SentenceTransformer(MODELO)
-    modelo.max_seq_length = 512
-    return modelo
-
-
-def cliente():
-    return QdrantClient(url=URL_QDRANT, timeout=30)
-
-
+# Vectoriza una consulta con el modelo E5.
 def vectorizar(texto):
-    vector = obtener_modelo().encode(
+    modelo = SentenceTransformer("intfloat/multilingual-e5-base")
+    modelo.max_seq_length = 512
+    vector = modelo.encode(
         "query: " + texto,
         normalize_embeddings=True,
         show_progress_bar=False,
     )
     return vector.tolist()
-
-
-def texto_de_pelicula(pelicula):
-    generos = ", ".join(pelicula["generos"])
-    return f"{pelicula['sinopsis']} Géneros: {generos}."
 
 
 def obtener_metadatos():

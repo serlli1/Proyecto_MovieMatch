@@ -5,7 +5,9 @@ from contextlib import closing
 import json
 
 from qdrant_client import models
-from _04_consultas.motor import DIMENSION, cliente, obtener_modelo, texto_de_pelicula, vectorizar
+from sentence_transformers import SentenceTransformer
+from _03_cargas.cargar_qdrant import DIMENSION, cliente, texto_de_pelicula
+from _04_consultas.motor_qdrant import vectorizar
 
 COLECCION_PRUEBA = "moviematch_practica"
 ID_PRUEBA = 1
@@ -40,7 +42,9 @@ def main():
                 "sinopsis": "Una expedición espacial busca un planeta habitable para salvar a la humanidad.",
                 "es_prueba": True,
             }
-            vector = obtener_modelo().encode(
+            modelo = SentenceTransformer("intfloat/multilingual-e5-base")
+            modelo.max_seq_length = 512
+            vector = modelo.encode(
                 "passage: " + texto_de_pelicula(pelicula),
                 normalize_embeddings=True, show_progress_bar=False,
             )

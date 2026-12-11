@@ -6,7 +6,7 @@ from _02_integracion.preparar_datos import CSV, EXPORTACIONES, leer_csv
 
 
 def main():
-    with (EXPORTACIONES / "catalogo.json").open(encoding="utf-8") as archivo:
+    with (EXPORTACIONES / "catalogo_qdrant.json").open(encoding="utf-8") as archivo:
         catalogo = json.load(archivo)
 
     # 1. Cobertura de sinopsis en el catálogo maestro.

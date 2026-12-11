@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from _04_consultas.grafo import ESPACIO, conectar, ejecutar
+from _04_consultas.motor_nebula import ESPACIO, conectar, ejecutar
 
 DATOS = Path(__file__).resolve().parents[1] / "_01_datos" / "02_procesados" / "nebula"
 TAM_LOTE = 500

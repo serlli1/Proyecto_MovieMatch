@@ -1,7 +1,7 @@
 """Uso: python -m _05_aplicacion.buscar "viajes espaciales" --genero "Ciencia ficción"""
 import argparse
 
-from _04_consultas.motor import buscar_semanticamente
+from _04_consultas.motor_qdrant import buscar_semanticamente
 
 
 def main():

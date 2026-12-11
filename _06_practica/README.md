@@ -70,8 +70,8 @@ si una huella difiere, identifica la versión antes de comparar resultados.
 ```text
 docker compose ps
 docker compose exec -T graphd ls -lah /logs
-python -c "from _04_consultas.motor import cliente; db=cliente(); print(db.get_collections()); db.close()"
-python -c "from _04_consultas.grafo import usuarios; print('Usuarios:',len(usuarios()))"
+python -c "from _03_cargas.cargar_qdrant import cliente; db=cliente(); print(db.get_collections()); db.close()"
+python -c "from _04_consultas.motor_nebula import usuarios; print('Usuarios:',len(usuarios()))"
 ```
 
 Esperado: cuatro servicios, archivos de registro internos de NebulaGraph,
@@ -84,7 +84,7 @@ colección `peliculas_e5` y 610 usuarios.
 python -m _06_practica.consultas_ejemplo
 ```
 
-El programa solo lee `_01_datos/02_procesados/catalogo.json` y las fuentes originales.
+El programa solo lee `_01_datos/02_procesados/catalogo_qdrant.json` y las fuentes originales.
 Muestra 9.742 películas y 9.492 sinopsis, veinte películas sin sinopsis, los códigos
 IMDb duplicados y el número de valoraciones sin película (esperado: cero).
 Finalmente calcula cinco películas con mejores notas entre las que tienen al menos
@@ -94,7 +94,7 @@ Finalmente calcula cinco películas con mejores notas entre las que tienen al me
 ### 4. Contar e inspeccionar Qdrant
 
 ```text
-python -c "from _04_consultas.motor import cliente, COLECCION; db=cliente(); print(db.count(COLECCION,exact=True)); info=db.get_collection(COLECCION); print(info.config.params.vectors); print(info.config.hnsw_config); print(info.payload_schema); db.close()"
+python -c "from _03_cargas.cargar_qdrant import cliente, COLECCION; db=cliente(); print(db.count(COLECCION,exact=True)); info=db.get_collection(COLECCION); print(info.config.params.vectors); print(info.config.hnsw_config); print(info.payload_schema); db.close()"
 ```
 
 Esperado: 9.492 puntos, tamaño 768, distancia Cosine, configuración HNSW e índices
@@ -105,7 +105,7 @@ toda consulta lo utilice: el plan también depende del tamaño y de los filtros.
 ### 5. Recuperar una película por su ID
 
 ```text
-python -c "from _04_consultas.motor import obtener_peliculas; from pprint import pprint; pprint(obtener_peliculas([1]))"
+python -c "from _04_consultas.motor_qdrant import obtener_peliculas; from pprint import pprint; pprint(obtener_peliculas([1]))"
 ```
 
 Esperado: ID 1, Toy Story, año, géneros, sinopsis, `imdbId`.
@@ -169,7 +169,7 @@ del texto vectorizado, por lo que esta actualización no requiere otro embedding
 python -m _06_practica.practica_qdrant eliminar
 python -m _06_practica.practica_qdrant ver
 python -m _06_practica.practica_qdrant buscar
-python -c "from _04_consultas.motor import cliente, COLECCION; db=cliente(); print(db.count(COLECCION,exact=True)); db.close()"
+python -c "from _03_cargas.cargar_qdrant import cliente, COLECCION; db=cliente(); print(db.count(COLECCION,exact=True)); db.close()"
 ```
 
 Esperado: `[]`, cero resultados en la colección de prueba y **9.492** puntos en el
@@ -180,8 +180,8 @@ reutilizarse. Si interrumpes el ejercicio, ejecuta `eliminar` cuando puedas cont
 ### 11. Consultar usuarios, valoraciones y recomendaciones
 
 ```text
-python -c "from _04_consultas import grafo; from pprint import pprint; print(grafo.usuarios()[:10]); pprint(grafo.perfil(1)[:5])"
-python -c "from _04_consultas import grafo; from pprint import pprint; perfil=grafo.perfil(1); pprint(grafo.colaborativas(1,perfil))"
+python -c "from _04_consultas import motor_nebula; from pprint import pprint; print(motor_nebula.usuarios()[:10]); pprint(motor_nebula.perfil(1)[:5])"
+python -c "from _04_consultas import motor_nebula; from pprint import pprint; perfil=motor_nebula.perfil(1); pprint(motor_nebula.colaborativas(1,perfil))"
 ```
 
 Compara usuario 1 y usuario 2. Las colaborativas usan hasta 30 vecinos con al menos
@@ -197,7 +197,7 @@ que termina el `with` antes de `exit()`. No pegues indicadores `>>>` ni el delim
 Markdown. Funciona igual en el intérprete de macOS y de Windows.
 
 ```python
-from _04_consultas.grafo import conectar, ejecutar
+from _04_consultas.motor_nebula import conectar, ejecutar
 from pprint import pprint
 with conectar() as sesion:
     pprint(ejecutar(sesion, 'SHOW HOSTS'))
@@ -214,7 +214,7 @@ El recorrido parte del VID `usuario:1`; no necesita crear un índice de propieda
 ### 13. Top 10 y preferencias
 
 ```text
-python -c "from _04_consultas import grafo; from pprint import pprint; pprint(grafo.top_comunidad()); pprint(grafo.generos_favoritos(1))"
+python -c "from _04_consultas import motor_nebula; from pprint import pprint; pprint(motor_nebula.top_comunidad()); pprint(motor_nebula.generos_favoritos(1))"
 ```
 
 El Top 10 requiere al menos 20 valoraciones por película; los géneros favoritos,

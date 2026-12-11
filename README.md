@@ -21,7 +21,7 @@ Ejecuta los comandos desde la raíz del repositorio.
 
 ```text
 _01_datos/01_fuentes/                 # datasets originales
-_01_datos/02_procesados/catalogo.json # catálogo maestro
+_01_datos/02_procesados/catalogo_qdrant.json # catálogo maestro
 _01_datos/02_procesados/nebula/       # cuatro CSV del grafo
 _02_integracion/                      # preparación con IMDb
 _03_cargas/                           # importación inicial
@@ -182,7 +182,7 @@ El ETL genera un único catálogo maestro JSON para la carga de Qdrant y cuatro 
 para NebulaGraph. El JSON conserva géneros como listas y valores ausentes como `null`:
 
 ```text
-_01_datos/02_procesados/catalogo.json
+_01_datos/02_procesados/catalogo_qdrant.json
 _01_datos/02_procesados/nebula/peliculas_nebula.csv
 _01_datos/02_procesados/nebula/usuarios_nebula.csv
 _01_datos/02_procesados/nebula/valoraciones_nebula.csv
@@ -226,10 +226,10 @@ docker compose exec -T storaged tail -n 80 /logs/nebula-storaged.ERROR
 ## 9. Carga de Qdrant
 
 ```text
-python -m _03_cargas.cargar_movielens
+python -m _03_cargas.cargar_qdrant
 ```
 
-Lee `_01_datos/02_procesados/catalogo.json`, selecciona las películas con sinopsis
+Lee `_01_datos/02_procesados/catalogo_qdrant.json`, selecciona las películas con sinopsis
 y genera embeddings E5 normalizados: modelo
 `intfloat/multilingual-e5-base`, 768 dimensiones, coseno y máximo 512 tokens.
 El texto contiene sinopsis y géneros; usa `passage: ` para películas y `query: ` para consultas.
@@ -242,7 +242,7 @@ embeddings y realiza `upsert()`; una colección incompatible provoca un error si
 Espera `Carga completada: 9492 películas en 'peliculas_e5'`. Comprueba el recuento:
 
 ```text
-python -c "from _04_consultas.motor import cliente, COLECCION; db=cliente(); print(db.count(COLECCION, exact=True)); db.close()"
+python -c "from _03_cargas.cargar_qdrant import cliente, COLECCION; db=cliente(); print(db.count(COLECCION, exact=True)); db.close()"
 ```
 
 ## 10. Ejecución de Streamlit y del buscador por terminal

@@ -111,7 +111,7 @@ def exportar(catalogo, valoraciones):
     EXPORTACIONES.mkdir(parents=True, exist_ok=True)
 
     # JSON permite conservar las listas de géneros y los valores nulos.
-    with (EXPORTACIONES / "catalogo.json").open("w", encoding="utf-8") as archivo:
+    with (EXPORTACIONES / "catalogo_qdrant.json").open("w", encoding="utf-8") as archivo:
         json.dump(catalogo, archivo, ensure_ascii=False, indent=2)
         archivo.write("\n")
 
