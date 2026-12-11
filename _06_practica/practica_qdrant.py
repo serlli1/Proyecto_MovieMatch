@@ -1,12 +1,11 @@
 """CRUD didáctico sobre un único punto de prueba, separado del catálogo MovieLens."""
 import argparse
 import sys
-from contextlib import closing
 import json
 
-from qdrant_client import models
+from qdrant_client import QdrantClient, models
 from sentence_transformers import SentenceTransformer
-from _03_cargas.cargar_qdrant import DIMENSION, cliente, texto_de_pelicula
+from _03_cargas.cargar_qdrant import DIMENSION, URL_QDRANT, texto_de_pelicula
 from _04_consultas.motor_qdrant import vectorizar
 
 COLECCION_PRUEBA = "moviematch_practica"
@@ -19,7 +18,8 @@ def main():
     parser.add_argument("--texto", default="Una expedición espacial busca un planeta habitable")
     parser.add_argument("--anio", type=int, default=2030, help="Nuevo año para actualizar")
     args = parser.parse_args()
-    with closing(cliente()) as db:
+    db = QdrantClient(url=URL_QDRANT, timeout=30)
+    try:
         if not db.collection_exists(COLECCION_PRUEBA):
             if args.accion != "crear":
                 parser.error("La colección de práctica no existe. Ejecuta primero crear.")
@@ -74,6 +74,8 @@ def main():
             if puntos:
                 db.delete(COLECCION_PRUEBA, points_selector=models.PointIdsList(points=[ID_PRUEBA]), wait=True)
             print("Película de prueba eliminada. La colección se conserva; ver debe mostrar [].")
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":

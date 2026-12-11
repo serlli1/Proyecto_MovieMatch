@@ -1,10 +1,9 @@
 """Búsquedas y consultas del catálogo de Qdrant."""
-from contextlib import closing
 
-from qdrant_client import models
+from qdrant_client import QdrantClient, models
 from sentence_transformers import SentenceTransformer
 
-from _03_cargas.cargar_qdrant import COLECCION, cliente
+from _03_cargas.cargar_qdrant import COLECCION, URL_QDRANT
 
 
 # Vectoriza una consulta con el modelo E5.
@@ -21,7 +20,8 @@ def vectorizar(texto):
 
 def obtener_metadatos():
     """Consulta los índices de Qdrant sin recorrer el catálogo completo."""
-    with closing(cliente()) as db:
+    db = QdrantClient(url=URL_QDRANT, timeout=30)
+    try:
         total = db.count(COLECCION, exact=True).count
         facetas = db.facet(COLECCION, key="generos", limit=100, exact=True)
         primeras, _ = db.scroll(
@@ -32,6 +32,8 @@ def obtener_metadatos():
             COLECCION, order_by=models.OrderBy(key="anio", direction="desc"),
             limit=1, with_payload=["anio"], with_vectors=False,
         )
+    finally:
+        db.close()
     generos = []
     for faceta in facetas.hits:
         generos.append(faceta.value)
@@ -65,7 +67,8 @@ def buscar_semanticamente(texto, genero=None, desde=None, hasta=None, limite=5):
     if condiciones:
         filtro = models.Filter(must=condiciones)
     vector = vectorizar(texto)
-    with closing(cliente()) as db:
+    db = QdrantClient(url=URL_QDRANT, timeout=30)
+    try:
         respuesta = db.query_points(
             collection_name=COLECCION,
             query=vector,
@@ -73,14 +76,19 @@ def buscar_semanticamente(texto, genero=None, desde=None, hasta=None, limite=5):
             with_payload=True,
             limit=limite,
         )
+    finally:
+        db.close()
     return respuesta.points
 
 
 def obtener_peliculas(ids):
     if not ids:
         return {}
-    with closing(cliente()) as db:
+    db = QdrantClient(url=URL_QDRANT, timeout=30)
+    try:
         puntos = db.retrieve(COLECCION, ids=ids, with_payload=True, with_vectors=False)
+    finally:
+        db.close()
     peliculas = {}
     for punto in puntos:
         peliculas[punto.id] = punto.payload or {}

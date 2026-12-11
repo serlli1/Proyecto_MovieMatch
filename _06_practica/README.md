@@ -70,7 +70,7 @@ si una huella difiere, identifica la versión antes de comparar resultados.
 ```text
 docker compose ps
 docker compose exec -T graphd ls -lah /logs
-python -c "from _03_cargas.cargar_qdrant import cliente; db=cliente(); print(db.get_collections()); db.close()"
+python -c "from qdrant_client import QdrantClient; from _03_cargas.cargar_qdrant import URL_QDRANT; db=QdrantClient(url=URL_QDRANT, timeout=30); print(db.get_collections()); db.close()"
 python -c "from _04_consultas.motor_nebula import usuarios; print('Usuarios:',len(usuarios()))"
 ```
 
@@ -94,7 +94,7 @@ Finalmente calcula cinco películas con mejores notas entre las que tienen al me
 ### 4. Contar e inspeccionar Qdrant
 
 ```text
-python -c "from _03_cargas.cargar_qdrant import cliente, COLECCION; db=cliente(); print(db.count(COLECCION,exact=True)); info=db.get_collection(COLECCION); print(info.config.params.vectors); print(info.config.hnsw_config); print(info.payload_schema); db.close()"
+python -c "from qdrant_client import QdrantClient; from _03_cargas.cargar_qdrant import URL_QDRANT, COLECCION; db=QdrantClient(url=URL_QDRANT, timeout=30); print(db.count(COLECCION,exact=True)); info=db.get_collection(COLECCION); print(info.config.params.vectors); print(info.config.hnsw_config); print(info.payload_schema); db.close()"
 ```
 
 Esperado: 9.492 puntos, tamaño 768, distancia Cosine, configuración HNSW e índices
@@ -169,7 +169,7 @@ del texto vectorizado, por lo que esta actualización no requiere otro embedding
 python -m _06_practica.practica_qdrant eliminar
 python -m _06_practica.practica_qdrant ver
 python -m _06_practica.practica_qdrant buscar
-python -c "from _03_cargas.cargar_qdrant import cliente, COLECCION; db=cliente(); print(db.count(COLECCION,exact=True)); db.close()"
+python -c "from qdrant_client import QdrantClient; from _03_cargas.cargar_qdrant import URL_QDRANT, COLECCION; db=QdrantClient(url=URL_QDRANT, timeout=30); print(db.count(COLECCION,exact=True)); db.close()"
 ```
 
 Esperado: `[]`, cero resultados en la colección de prueba y **9.492** puntos en el

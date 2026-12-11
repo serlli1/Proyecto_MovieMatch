@@ -3,7 +3,6 @@
 import os
 import sys
 import json
-from contextlib import closing
 from pathlib import Path
 
 from qdrant_client import QdrantClient, models
@@ -20,11 +19,6 @@ RUTA_CATALOGO = Path(__file__).resolve().parents[1] / "_01_datos" / "02_procesad
 
 # Número de películas procesadas e insertadas en cada lote.
 TAM_LOTE = 64
-
-
-# Abre una conexión con Qdrant.
-def cliente():
-    return QdrantClient(url=URL_QDRANT, timeout=30)
 
 
 # Construye el texto de una película a partir de su sinopsis y géneros.
@@ -154,8 +148,9 @@ def main():
     modelo = SentenceTransformer("intfloat/multilingual-e5-base")
     modelo.max_seq_length = 512
 
-    # 5. Establecer la conexión con Qdrant y garantizar su cierre automático.
-    with closing(cliente()) as db:
+    # 5. Establecer la conexión con Qdrant y garantizar su cierre con finally.
+    db = QdrantClient(url=URL_QDRANT, timeout=30)
+    try:
 
         # 5.1. Preparar la colección y sus índices.
         preparar_coleccion(db)
@@ -167,6 +162,9 @@ def main():
         total = db.count(COLECCION, exact=True).count
         if total != cargadas:
             raise RuntimeError(f"Se cargaron {cargadas} películas, pero Qdrant contiene {total} puntos.")
+    finally:
+        # 5.4. Cerrar el cliente de Qdrant.
+        db.close()
 
     # 6. Mostrar el resultado final de la carga.
     print(f"Carga completada: {total} películas en '{COLECCION}'.", flush=True)

@@ -242,7 +242,7 @@ embeddings y realiza `upsert()`; una colección incompatible provoca un error si
 Espera `Carga completada: 9492 películas en 'peliculas_e5'`. Comprueba el recuento:
 
 ```text
-python -c "from _03_cargas.cargar_qdrant import cliente, COLECCION; db=cliente(); print(db.count(COLECCION, exact=True)); db.close()"
+python -c "from qdrant_client import QdrantClient; from _03_cargas.cargar_qdrant import URL_QDRANT, COLECCION; db=QdrantClient(url=URL_QDRANT, timeout=30); print(db.count(COLECCION, exact=True)); db.close()"
 ```
 
 ## 10. Ejecución de Streamlit y del buscador por terminal
