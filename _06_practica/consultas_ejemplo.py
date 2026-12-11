@@ -2,7 +2,7 @@
 import json
 from collections import Counter, defaultdict
 
-from _02_integracion.preparar_datos import CSV, EXPORTACIONES, entero, leer_csv
+from _02_integracion.preparar_datos import CSV, EXPORTACIONES, leer_csv
 
 
 def main():
@@ -22,20 +22,20 @@ def main():
     for pelicula in sorted(catalogo, key=lambda p: p["movieId"]):
         if pelicula["sinopsis"] is None:
             print(pelicula["movieId"], pelicula["titulo"], pelicula["anio"],
-                  pelicula["tmdbId"], pelicula["imdbId"])
+                  pelicula["imdbId"])
             mostradas += 1
             if mostradas == 20:
                 break
 
-    # 3. Identificadores TMDB repetidos en la fuente.
+    # 3. Identificadores IMDb repetidos en la fuente.
     repeticiones = Counter()
     for fila in leer_csv(CSV["TMDB_CSV"]):
-        identificador = entero(fila["id"])
-        if identificador is not None:
+        identificador = (fila["imdb_id"] or "").strip()
+        if identificador:
             repeticiones[identificador] += 1
     for identificador, cantidad in sorted(repeticiones.items(), key=lambda par: (-par[1], par[0])):
         if cantidad > 1:
-            print("TMDB repetido:", identificador, cantidad)
+            print("IMDb repetido:", identificador, cantidad)
 
     # 4. Valoraciones sin película correspondiente en el catálogo.
     peliculas = {}

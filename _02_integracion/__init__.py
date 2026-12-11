@@ -1,1 +1,1 @@
-"""Módulos de integracion de MovieMatch."""
+"""Integración de los datos de MovieMatch."""

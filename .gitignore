@@ -29,9 +29,3 @@ _01_datos/reporte_*.json
 # Copias antiguas locales
 app_anterior.py
 MovieMatch_actualizacion_Streamlit/
-
-# Copias de recuperación del grafo
-_01_datos/respaldos_nebula/
-
-# Caché de consultas E5
-_01_datos/consultas_e5.sqlite*

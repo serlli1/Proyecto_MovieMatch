@@ -6,7 +6,7 @@ Aquí está la **lógica de acceso a Qdrant y NebulaGraph** que comparten la int
 |---|---|
 | `motor.py` | Obtiene el recuento y las opciones de filtros desde Qdrant; carga E5 y ejecuta búsquedas semánticas con filtros de género y año. |
 | `grafo.py` | Conecta con NebulaGraph y ejecuta consultas de usuarios, perfiles de valoraciones, Top 10, géneros favoritos y recomendaciones colaborativas. |
-| `__init__.py` | Marca `consultas` como paquete Python. |
+| `__init__.py` | Marca `_04_consultas` como paquete Python. |
 
 **Cómo encajan:** `_05_aplicacion/app.py` y `_05_aplicacion/buscar.py` llaman a estas funciones para mostrar resultados. Los archivos de `_03_cargas/` también las reutilizan para conectarse a las bases.
 

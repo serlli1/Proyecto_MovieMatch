@@ -3,7 +3,6 @@
 `preparar_datos.py` lee los CSV de MovieLens y TMDB con la biblioteca estándar.
 Normaliza campos, traduce géneros y relaciona las películas mediante diccionarios;
 utiliza IMDb como clave común y conserva sinopsis de al menos 40 caracteres.
-`tmdbId` se mantiene únicamente como metadato.
 
 Desde la raíz del repositorio:
 

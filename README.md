@@ -38,7 +38,7 @@ Streamlit y terminal → consultas → Qdrant / NebulaGraph
 ```
 
 El JSON desacopla la integración de la carga; la aplicación consulta Qdrant y
-NebulaGraph y no necesita leer los archivos locales de _01_datos.
+NebulaGraph y no necesita leer los archivos locales de datos.
 
 ## 3. Requisitos previos
 
@@ -173,8 +173,9 @@ Se utiliza IPv4 para evitar la latencia observada con `localhost` en Windows.
 python -m _02_integracion.preparar_datos
 ```
 
-Python lee y normaliza los CSV y enlaza MovieLens con TMDB mediante diccionarios,
-utiliza IMDb como identificador común. `tmdbId` se conserva solo como metadato.
+Python lee y normaliza los CSV. MovieLens proporciona `movieId`; mediante
+`links.csv` obtenemos `imdbId`, que permite recuperar la sinopsis y el año de
+`movies_metadata.csv`.
 Una sinopsis válida tiene texto normalizado y al menos 40 caracteres.
 
 El ETL genera un único catálogo maestro JSON para la carga de Qdrant y cuatro CSV
@@ -231,7 +232,7 @@ python -m _03_cargas.cargar_movielens
 Lee `_01_datos/02_procesados/catalogo.json`, selecciona las películas con sinopsis
 y genera embeddings E5 normalizados: modelo
 `intfloat/multilingual-e5-base`, 768 dimensiones, coseno y máximo 512 tokens.
-El texto contiene sinopsis y géneros; usa `passage: ` para películas y `query: ` para _04_consultas.
+El texto contiene sinopsis y géneros; usa `passage: ` para películas y `query: ` para consultas.
 
 La colección es `peliculas_e5`, con `movieId` como ID e índices sobre género y año.
 Se procesan lotes de 64 películas y se calculan embeddings en grupos de 8.
@@ -282,7 +283,7 @@ docker compose up -d --wait
 python -m streamlit run _05_aplicacion/app.py --server.address 127.0.0.1
 ```
 
-No repitas descargas, ETL ni _03_cargas. Para terminar, pulsa `Ctrl+C` y ejecuta:
+No repitas descargas, ETL ni cargas. Para terminar, pulsa `Ctrl+C` y ejecuta:
 
 ```text
 docker compose stop

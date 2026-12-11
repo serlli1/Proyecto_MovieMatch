@@ -6,7 +6,7 @@ Esta carpeta contiene las **dos formas de buscar películas en MovieMatch**: la 
 |---|---|
 | `app.py` | Interfaz web con Streamlit: búsqueda por sinopsis, filtros, Top 10, perfiles, recomendaciones colaborativas y géneros favoritos. |
 | `buscar.py` | Buscador por terminal: recibe una descripción y filtros opcionales, y muestra las películas más similares de Qdrant. |
-| `__init__.py` | Marca `aplicacion` como paquete Python para poder ejecutar sus módulos. |
+| `__init__.py` | Marca `_05_aplicacion` como paquete Python para poder ejecutar sus módulos. |
 
 Desde la **raíz del repositorio**, con el entorno virtual activado y los servicios preparados:
 

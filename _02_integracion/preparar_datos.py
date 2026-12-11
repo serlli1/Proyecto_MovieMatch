@@ -15,7 +15,7 @@ CSV = {
     # Películas: movieId, title, genres.
     "MOVIES_CSV": ML / "movies.csv",
 
-    # Correspondencia de identificadores: movieId, imdbId, tmdbId.
+    # Correspondencia de identificadores: movieId e imdbId.
     "LINKS_CSV": ML / "links.csv",
 
     # Valoraciones: userId, movieId, rating, timestamp.
@@ -53,12 +53,10 @@ def entero(texto):
 # Integra las películas de MovieLens con los metadatos de TMDB mediante IMDb.
 def integrar_peliculas():
 
-    # 1. Relacionar cada movieId con sus identificadores externos.
-    # tmdbId se conserva como metadato; IMDb es la clave de integración.
+    # 1. Relacionar cada identificador MovieLens con IMDb.
     enlaces = {}
     for fila in leer_csv(CSV["LINKS_CSV"]):
-        imdb_id = "tt" + fila["imdbId"]
-        enlaces[int(fila["movieId"])] = (entero(fila["tmdbId"]), imdb_id)
+        enlaces[int(fila["movieId"])] = "tt" + fila["imdbId"]
 
     # 2. Limpiar las sinopsis y organizarlas por identificador IMDb.
     sinopsis_por_imdb = {}
@@ -87,8 +85,8 @@ def integrar_peliculas():
             for genero in fila["genres"].split("|"):
                 generos.append(GENEROS.get(genero, genero))
 
-        # 3.3. Recuperar los identificadores externos de la película.
-        tmdb_id, imdb_id = enlaces[movie_id]
+        # 3.3. Recuperar el identificador IMDb de la película.
+        imdb_id = enlaces[movie_id]
 
         # 3.4. Recuperar la sinopsis y el año mediante IMDb.
         sinopsis, anio_tmdb = sinopsis_por_imdb.get(imdb_id, (None, None))
@@ -99,7 +97,7 @@ def integrar_peliculas():
         # 3.6. Añadir la película integrada al catálogo.
         catalogo.append({
             "movieId": movie_id, "titulo": titulo, "anio": anio_final,
-            "generos": generos, "tmdbId": tmdb_id, "imdbId": imdb_id,
+            "generos": generos, "imdbId": imdb_id,
             "sinopsis": sinopsis,
         })
 
@@ -160,7 +158,7 @@ def exportar(catalogo, valoraciones):
 
     # 5. Definir las columnas y los registros de los cuatro CSV.
     tablas = {
-        "peliculas": ("movieId titulo anio tmdbId imdbId".split(), peliculas),
+        "peliculas": ("movieId titulo anio imdbId".split(), peliculas),
         "usuarios": (["userId"], [{"userId": usuario} for usuario in sorted(usuarios)]),
         "valoraciones": ("userId movieId puntuacion timestamp".split(), filtradas),
         "peliculas_generos": (["movieId", "genero"], relaciones),
@@ -173,7 +171,7 @@ def exportar(catalogo, valoraciones):
         escribir_csv(carpeta_nebula / f"{nombre}_nebula.csv", columnas, filas)
 
 
-# Coordina el proceso completo de integración y preparación de los _01_datos.
+# Coordina el proceso completo de integración y preparación de los datos.
 def main():
 
     # 1. Comprobar que existen los cuatro CSV originales.
@@ -193,7 +191,7 @@ def main():
     if con_sinopsis == 0:
         raise RuntimeError("No se han obtenido películas con sinopsis.")
 
-    # 4. Leer las valoraciones de MovieLens y convertir sus tipos de _01_datos.
+    # 4. Leer las valoraciones de MovieLens y convertir sus tipos de datos.
     valoraciones = []
     for fila in leer_csv(CSV["RATINGS_CSV"]):
         valoraciones.append({

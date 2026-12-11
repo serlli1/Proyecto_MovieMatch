@@ -86,7 +86,7 @@ python -m _06_practica.consultas_ejemplo
 
 El programa solo lee `_01_datos/02_procesados/catalogo.json` y las fuentes originales.
 Muestra 9.742 películas y 9.492 sinopsis, veinte películas sin sinopsis, los códigos
-TMDB duplicados y el número de valoraciones sin película (esperado: cero).
+IMDb duplicados y el número de valoraciones sin película (esperado: cero).
 Finalmente calcula cinco películas con mejores notas entre las que tienen al menos
 30 valoraciones. Lee sus cinco bloques para seguir cada operación.
 **Pregunta:** ¿por qué ese conjunto no equivale al Top 10 del grafo?
@@ -108,7 +108,7 @@ toda consulta lo utilice: el plan también depende del tamaño y de los filtros.
 python -c "from _04_consultas.motor import obtener_peliculas; from pprint import pprint; pprint(obtener_peliculas([1]))"
 ```
 
-Esperado: ID 1, Toy Story, año, géneros, sinopsis, `tmdbId` e `imdbId`.
+Esperado: ID 1, Toy Story, año, géneros, sinopsis, `imdbId`.
 **Pregunta:** ¿el Point ID es un identificador TMDB o MovieLens?
 
 ### 6. Buscar por significado
@@ -226,7 +226,7 @@ de eliminación del catálogo.
 
 Detén Streamlit con `Ctrl+C` si lo tienes abierto, y ejecuta `docker compose stop`.
 Repite el arranque habitual de la etapa 11 del README; comprueba que siguen las
-9.492 películas y los 610 usuarios. No repitas el ETL ni las _03_cargas.
+9.492 películas y los 610 usuarios. No repitas el ETL ni las cargas.
 **Pregunta:** ¿qué se guarda en los volúmenes Docker y qué archivos quedan en `_01_datos/`?
 
 ## Comprobaciones y ensayo del alumno
@@ -306,3 +306,23 @@ Sintaxis, importaciones, enlaces relativos, exclusiones de Git, huellas de las
 fuentes y preservación de algoritmos comprobadas. No se regeneraron embeddings,
 no se ejecutaron cargas completas ni se cambiaron dependencias. No se repitió
 una instalación limpia en macOS o Windows ni el CRUD de escritura de la práctica.
+
+### Simplificación de los identificadores — 11 de diciembre de 2026
+
+El modelo actual utiliza movieId e imdbId. El catálogo conserva sus 9.742 películas,
+9.492 con sinopsis y 250 sin ella. La comparación completa con la copia anterior
+confirmó que únicamente desaparece el identificador propio de TMDB del JSON y del
+CSV de películas; los otros tres CSV son idénticos byte a byte. Los textos para
+embeddings permanecen iguales.
+
+Se actualizaron 9.492 payloads mediante la operación nativa de eliminación de un
+campo. Antes se guardaron los puntos completos fuera del repositorio. La lectura
+posterior confirmó igualdad de todos los vectores y demás campos, así como de los
+índices y la configuración. La colección de práctica estaba vacía.
+
+NebulaGraph solo se consultó: 9.474 películas, 610 usuarios, 19 géneros,
+100.242 valoraciones y 21.502 relaciones película–género. Se ejecutaron búsquedas
+sin filtros y con filtros, terminal, Top 10, preferencias y recomendaciones de los
+usuarios 1 y 2, además de AppTest con servicios reales y los ejercicios Python.
+Sintaxis, importaciones, enlaces y huellas de las fuentes comprobados. No se
+regeneraron embeddings ni se ejecutaron cargadores contra las bases.

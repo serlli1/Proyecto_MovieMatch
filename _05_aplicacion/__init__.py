@@ -1,1 +1,1 @@
-"""Módulos de aplicacion de MovieMatch."""
+"""Aplicaciones web y de terminal de MovieMatch."""

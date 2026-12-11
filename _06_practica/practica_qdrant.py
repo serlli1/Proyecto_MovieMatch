@@ -36,7 +36,7 @@ def main():
                 parser.error("La película de prueba ya existe. Usa ver, actualizar o eliminar.")
             pelicula = {
                 "movieId": ID_PRUEBA, "titulo": "PRUEBA — La misión del aula", "anio": 2026,
-                "generos": ["Ciencia ficción"], "tmdbId": None, "imdbId": None,
+                "generos": ["Ciencia ficción"], "imdbId": None,
                 "sinopsis": "Una expedición espacial busca un planeta habitable para salvar a la humanidad.",
                 "es_prueba": True,
             }
