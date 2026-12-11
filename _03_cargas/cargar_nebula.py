@@ -25,7 +25,7 @@ def conectar(usar_espacio=True):
 
     # 1. Configurar las conexiones.
     config = Config()
-    config.max_connection_pool_size = 2
+    config.max_connection_pool_size = 1
     config.timeout = 30000
 
     # 2. Conectar con el servidor.
@@ -78,33 +78,21 @@ def leer_csv():
     return tablas
 
 
-# Registra el servidor de almacenamiento si todavía no existe.
-def registrar_hosts(sesion):
+# Registra el servidor de almacenamiento y comprueba su disponibilidad.
+def registrar_host(sesion):
 
-    # 1. Comprobar si el servidor ya está registrado.
-    hosts = ejecutar(sesion, "SHOW HOSTS")
-    registrado = False
+    # 1. Consultar el servidor de almacenamiento.
+    host = ejecutar(sesion, "SHOW HOSTS")
 
-    for fila in hosts:
-        if fila["Host"] == "storaged" and fila["Port"] == 9779:
-            registrado = True
-            if fila["Status"] == "ONLINE":
-                return
-
-    # 2. Registrar el servidor de almacenamiento si es necesario.
-    if not registrado:
+    # 2. Registrar el servidor si no existe.
+    if not host:
         ejecutar(sesion, 'ADD HOSTS "storaged":9779')
+        time.sleep(5)
+        host = ejecutar(sesion, "SHOW HOSTS")
 
-    # 3. Esperar y comprobar que el servidor está disponible.
-    time.sleep(5)
-
-    hosts = ejecutar(sesion, "SHOW HOSTS")
-    for fila in hosts:
-        if fila["Host"] == "storaged" and fila["Port"] == 9779:
-            if fila["Status"] == "ONLINE":
-                return
-
-    raise RuntimeError("El servidor storaged:9779 no está ONLINE.")
+    # 3. Comprobar que el servidor está disponible.
+    if not host or host[0]["Status"] != "ONLINE":
+        raise RuntimeError("El servidor de almacenamiento no está ONLINE.")
 
 
 # Crea el espacio, los tipos de vértices y los tipos de relaciones.
@@ -126,7 +114,7 @@ def preparar_grafo(sesion):
     ejecutar(sesion, "CREATE TAG IF NOT EXISTS Genero(nombre string)")
 
     # 4. Crear los dos tipos de relaciones.
-    ejecutar(sesion, "CREATE EDGE IF NOT EXISTS VALORA(puntuacion double, fecha int)")
+    ejecutar(sesion, "CREATE EDGE IF NOT EXISTS VALORA(puntuacion double)")
     ejecutar(sesion, "CREATE EDGE IF NOT EXISTS PERTENECE_A()")
 
     # 5. Esperar a que los esquemas estén disponibles.
@@ -190,11 +178,10 @@ def importar(sesion, tablas):
         usuario = int(fila["userId"])
         pelicula = int(fila["movieId"])
         nota = float(fila["puntuacion"])
-        fecha = int(fila["timestamp"])
 
-        valores.append(f'"usuario:{usuario}"->"pelicula:{pelicula}":({nota}, {fecha})')
+        valores.append(f'"usuario:{usuario}"->"pelicula:{pelicula}":({nota})')
 
-    insertar_lotes(sesion, "INSERT EDGE VALORA(puntuacion, fecha)", valores)
+    insertar_lotes(sesion, "INSERT EDGE VALORA(puntuacion)", valores)
 
     # 5. Crear las relaciones PERTENECE_A entre películas y géneros.
     valores = []
@@ -218,7 +205,7 @@ def main():
 
     try:
         # 2.1. Registrar el servidor de almacenamiento.
-        registrar_hosts(sesion)
+        registrar_host(sesion)
 
         # 2.2. Crear el espacio y los esquemas del grafo.
         preparar_grafo(sesion)
@@ -228,10 +215,8 @@ def main():
 
     finally:
         # 2.4. Liberar la sesión y cerrar las conexiones.
-        try:
-            sesion.release()
-        finally:
-            pool.close()
+        sesion.release()
+        pool.close()
 
     # 3. Mostrar el resumen de los registros importados.
     print(

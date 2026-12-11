@@ -215,7 +215,10 @@ espera cinco segundos y comprueba su estado una vez más. Crea el espacio `movie
 espera cinco segundos, crea sus esquemas y espera otros cinco segundos antes de
 importar por lotes. Si una espera no basta o una operación falla, el error se propaga.
 
-Grafo: `Usuario --VALORA(puntuacion, fecha)--> Pelicula --PERTENECE_A--> Genero`.
+Grafo: `Usuario --VALORA(puntuacion)--> Pelicula --PERTENECE_A--> Genero`.
+El CSV de valoraciones contiene únicamente `userId`, `movieId` y `puntuacion`.
+Este esquema se aplica al crear un grafo nuevo: `CREATE EDGE IF NOT EXISTS` no
+modifica los esquemas ya existentes.
 
 Resultado: **9.474 películas, 610 usuarios, 19 géneros, 100.242 valoraciones y
 21.502 relaciones película–género**. El resumen muestra los registros importados.

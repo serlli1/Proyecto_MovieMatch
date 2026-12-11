@@ -18,7 +18,7 @@ CSV = {
     # Correspondencia de identificadores: movieId e imdbId.
     "LINKS_CSV": ML / "links.csv",
 
-    # Valoraciones: userId, movieId, rating, timestamp.
+    # Valoraciones: userId, movieId, rating.
     "RATINGS_CSV": ML / "ratings.csv",
 
     # Metadatos de TMDB (campos utilizados): imdb_id, overview, release_date.
@@ -153,7 +153,7 @@ def exportar(catalogo, valoraciones):
     tablas = {
         "peliculas": (["movieId", "titulo", "anio", "imdbId"], peliculas),
         "usuarios": (["userId"], registros_usuarios),
-        "valoraciones": (["userId", "movieId", "puntuacion", "timestamp"], filtradas),
+        "valoraciones": (["userId", "movieId", "puntuacion"], filtradas),
         "peliculas_generos": (["movieId", "genero"], relaciones),
     }
 
@@ -202,7 +202,7 @@ def main():
     for fila in leer_csv(CSV["RATINGS_CSV"]):
         valoraciones.append({
             "userId": int(fila["userId"]), "movieId": int(fila["movieId"]),
-            "puntuacion": float(fila["rating"]), "timestamp": int(fila["timestamp"]),
+            "puntuacion": float(fila["rating"]),
         })
 
     # 5. Exportar los archivos de carga y mostrar los resultados.
