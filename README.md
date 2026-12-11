@@ -207,10 +207,13 @@ docker compose up -d --wait
 docker compose ps
 ```
 
-El cargador lee los cuatro CSV, reintenta la conexión inicial durante un máximo de
-120 segundos y registra `storaged:9779` si falta. Espera a que esté ONLINE, crea el
-espacio `moviematch` y sus esquemas, espera su disponibilidad e importa por lotes.
-La inserción de datos queda fuera del bucle de reintentos de conexión.
+Los contenedores deben estar disponibles antes de ejecutar el cargador; no hay
+reintentos automáticos de conexión ni de consultas. `metad` y `graphd` deben estar
+listos, y el proceso de `storaged` debe estar iniciado aunque aún falte registrarlo.
+El cargador lee los cuatro CSV y registra `storaged:9779` si falta. Si no está ONLINE,
+espera cinco segundos y comprueba su estado una vez más. Crea el espacio `moviematch`,
+espera cinco segundos, crea sus esquemas y espera otros cinco segundos antes de
+importar por lotes. Si una espera no basta o una operación falla, el error se propaga.
 
 Grafo: `Usuario --VALORA(puntuacion, fecha)--> Pelicula --PERTENECE_A--> Genero`.
 

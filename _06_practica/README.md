@@ -43,6 +43,10 @@ desde `Proyecto_MovieMatch`, con `.venv` activado. Los bloques `text` sirven tan
 en Bash/zsh como en PowerShell: no incluyen continuaciones de línea propias de un sistema.
 Si PowerShell restringe la activación, usa la alternativa del README.
 
+El cargador de NebulaGraph requiere los contenedores disponibles y no reintenta
+automáticamente las operaciones. Utiliza esperas fijas de cinco segundos para el
+Storage Host cuando no está ONLINE, y tras crear el espacio y los esquemas.
+
 ## Parte B. Experimentación
 
 ### 1. Identificar las fuentes
@@ -193,15 +197,21 @@ e ID. Cada usuario similar cuenta como un apoyo. Qdrant aporta la sinopsis y los
 ### 12. Explorar el grafo con nGQL
 
 Abre `python` en la terminal. Pega este bloque Python, incluida la línea en blanco
-que termina el `with` antes de `exit()`. No pegues indicadores `>>>` ni el delimitador
+que termina el bloque `try-finally` antes de `exit()`. No pegues indicadores `>>>` ni el delimitador
 Markdown. Funciona igual en el intérprete de macOS y de Windows.
 
 ```python
 from _03_cargas.cargar_nebula import conectar, ejecutar
 from pprint import pprint
-with conectar() as sesion:
+pool, sesion = conectar()
+try:
     pprint(ejecutar(sesion, 'SHOW HOSTS'))
     pprint(ejecutar(sesion, 'MATCH (u:Usuario)-[v:VALORA]->(p:Pelicula)-[:PERTENECE_A]->(g:Genero) WHERE id(u) == "usuario:1" RETURN p.Pelicula.titulo AS titulo, v.puntuacion AS nota, g.Genero.nombre AS genero LIMIT 10'))
+finally:
+    try:
+        sesion.release()
+    finally:
+        pool.close()
 
 exit()
 ```

@@ -16,3 +16,6 @@ Los metadatos usan `count()`, facetas de géneros y dos consultas ordenadas de u
 
 E5 se inicializa dentro de cada llamada a `vectorizar()`, sin caché del modelo.
 El cargador lo inicializa una vez antes de procesar los lotes.
+
+`conectar()` devuelve `(pool, sesion)`. Cada consulta libera la sesión en un
+`finally` y cierra el pool en otro `finally`, incluso si falla la liberación.

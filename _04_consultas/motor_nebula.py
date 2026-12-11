@@ -3,15 +3,24 @@ from _03_cargas.cargar_nebula import conectar, ejecutar
 
 
 def usuarios():
-    with conectar() as sesion:
+    pool, sesion = conectar()
+
+    try:
         filas = ejecutar(sesion, """
             MATCH (u:Usuario) RETURN u.Usuario.userId AS userId ORDER BY userId
         """)
+    finally:
+        try:
+            sesion.release()
+        finally:
+            pool.close()
     return [fila["userId"] for fila in filas]
 
 
 def perfil(user_id):
-    with conectar() as sesion:
+    pool, sesion = conectar()
+
+    try:
         return ejecutar(sesion, f'''
             MATCH (u:Usuario)-[v:VALORA]->(p:Pelicula)
             WHERE id(u) == "usuario:{int(user_id)}"
@@ -19,10 +28,17 @@ def perfil(user_id):
                    v.puntuacion AS puntuacion
             ORDER BY puntuacion DESC, movieId
         ''')
+    finally:
+        try:
+            sesion.release()
+        finally:
+            pool.close()
 
 
 def top_comunidad():
-    with conectar() as sesion:
+    pool, sesion = conectar()
+
+    try:
         return ejecutar(sesion, """
             MATCH (:Usuario)-[v:VALORA]->(p:Pelicula)
             WITH p, avg(v.puntuacion) AS media, count(v) AS votos
@@ -31,6 +47,11 @@ def top_comunidad():
                    p.Pelicula.anio AS anio, media, votos
             ORDER BY media DESC, votos DESC, movieId LIMIT 10
         """)
+    finally:
+        try:
+            sesion.release()
+        finally:
+            pool.close()
 
 
 def colaborativas(user_id, valoradas):
@@ -38,7 +59,9 @@ def colaborativas(user_id, valoradas):
     excluidas = []
     for pelicula in valoradas:
         excluidas.append(int(pelicula["movieId"]))
-    with conectar() as sesion:
+    pool, sesion = conectar()
+
+    try:
         # 1. Vecinos: al menos tres favoritas compartidas, hasta 30 usuarios.
         vecinos = ejecutar(sesion, f'''
             MATCH (u:Usuario)-[a:VALORA]->(comun:Pelicula)<-[b:VALORA]-(vecino:Usuario)
@@ -65,10 +88,17 @@ def colaborativas(user_id, valoradas):
             ORDER BY apoyos DESC, media DESC, movieId LIMIT 5
         ''')
         return peliculas
+    finally:
+        try:
+            sesion.release()
+        finally:
+            pool.close()
 
 
 def generos_favoritos(user_id):
-    with conectar() as sesion:
+    pool, sesion = conectar()
+
+    try:
         return ejecutar(sesion, f'''
             MATCH (u:Usuario)-[v:VALORA]->(:Pelicula)-[:PERTENECE_A]->(g:Genero)
             WHERE id(u) == "usuario:{int(user_id)}"
@@ -77,3 +107,8 @@ def generos_favoritos(user_id):
             RETURN g.Genero.nombre AS genero, peliculas, media
             ORDER BY media DESC, peliculas DESC, genero LIMIT 5
         ''')
+    finally:
+        try:
+            sesion.release()
+        finally:
+            pool.close()

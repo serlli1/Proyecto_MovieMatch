@@ -20,9 +20,13 @@ docker compose up -d --wait
 python -m _03_cargas.cargar_qdrant
 ```
 
-La espera de todos los servicios se realiza después de cargar NebulaGraph: el cargador
-registra `storaged`, reintentando la conexión inicial durante 120 segundos, y espera
-la propagación de esquemas. La importación queda fuera del bucle de conexión.
+Los contenedores deben estar disponibles antes de ejecutar el cargador: `metad` y
+`graphd` listos y el proceso de `storaged` iniciado. La comprobación de todos los
+servicios con `--wait` se mantiene después del registro de `storaged`.
+No hay reintentos automáticos. Si el Storage Host no está ONLINE, el cargador espera
+cinco segundos y vuelve a comprobarlo una vez. La preparación del grafo espera cinco
+segundos tras crear el espacio y otros cinco tras crear los esquemas. Si los servicios
+no están preparados a tiempo o una consulta falla, la carga termina con un error.
 
 Cada ejecución del cargador de Qdrant reconstruye completamente `peliculas_e5`:
 elimina la colección existente, crea una nueva con vectores de 768 dimensiones y
