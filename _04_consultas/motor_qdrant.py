@@ -32,21 +32,23 @@ def obtener_metadatos():
 
     try:
         # 2. Obtener el número total de películas.
+        # El método count() permite contar cuántos puntos existen en una colección.
         total = db.count(COLECCION, exact=True).count
 
         # 3. Obtener los géneros disponibles.
+        # El método facet() permite obtener los valores distintos de un campo del payload y 
+        # conocer cuántos puntos contienen cada valor.
         facetas = db.facet(
             collection_name=COLECCION,
             key="generos",
-            limit=100,
-            exact=True
+            limit=50
         )
 
-        generos = []
-        for faceta in facetas.hits:
-            generos.append(faceta.value)
+        generos = [faceta.value for faceta in facetas.hits]
 
         # 4. Obtener la película más antigua.
+        # El método scroll() permite recuperar puntos de una colección sin realizar 
+        # una búsqueda por similitud vectorial.
         peliculas_antiguas, _ = db.scroll(
             collection_name=COLECCION,
             order_by=models.OrderBy(key="anio", direction="asc"),
@@ -125,6 +127,7 @@ def buscar_semanticamente(texto, genero=None, desde=None, hasta=None, limite=5):
 
     try:
         # 5. Buscar las películas más similares al vector de consulta.
+        # El método query_points() realiza la búsqueda vectorial.
         respuesta = db.query_points(
             collection_name=COLECCION,
             query=vector,
@@ -153,7 +156,8 @@ def obtener_peliculas(ids):
 
     try:
         # 3. Recuperar las películas mediante sus identificadores.
-        puntos = db.retrieve(
+        # El método retrieve() recupera puntos por sus identificadores.
+        puntos_recuperados = db.retrieve(
             collection_name=COLECCION,
             ids=ids,
             with_payload=True,
@@ -167,8 +171,8 @@ def obtener_peliculas(ids):
     # 5. Crear un diccionario con los datos de cada película.
     peliculas = {}
 
-    for punto in puntos:
-        peliculas[punto.id] = punto.payload or {}
+    for punto in puntos_recuperados:
+        peliculas[punto.id] = punto.payload or {} # Si el punto no tiene payload, almacenamos un diccionario vacío.
 
     # 6. Devolver las películas recuperadas.
     return peliculas
