@@ -123,6 +123,7 @@ def main():
     print("Cargando el modelo E5-base...", flush=True)
     modelo = SentenceTransformer("intfloat/multilingual-e5-base")
     modelo.max_seq_length = 512
+    print(f"Dispositivo del modelo E5: {modelo.device}", flush=True)
 
     # 5. Establecer la conexión con Qdrant y garantizar su cierre con finally.
     db = QdrantClient(url=URL_QDRANT, timeout=30)

@@ -12,6 +12,7 @@ def vectorizar(texto):
     # 1. Cargar el modelo de embeddings.
     modelo = SentenceTransformer("intfloat/multilingual-e5-base")
     modelo.max_seq_length = 512
+    print(f"Dispositivo del modelo E5: {modelo.device}", flush=True)
 
     # 2. Generar el embedding de la consulta.
     vector = modelo.encode(

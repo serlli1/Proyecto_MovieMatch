@@ -69,7 +69,6 @@ cd Proyecto_MovieMatch
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
 ```
 
 **Windows (PowerShell):**
@@ -77,23 +76,74 @@ python -m pip install -r requirements.txt
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
 ```
 
 Si PowerShell bloquea la activación, utiliza `.\.venv\Scripts\python.exe`
 en lugar de `python` en los comandos siguientes, sin activar el entorno.
 
-Comprueba la instalación:
+Con el entorno activado, instala primero PyTorch según el equipo y después los
+requisitos del proyecto. No se necesitan `torchvision` ni `torchaudio`.
+
+**NVIDIA reciente, como la RTX 5060 (Windows o Linux, Python 3.11):**
+
+Con un controlador NVIDIA compatible con CUDA 13.0, utiliza el índice oficial
+`cu130` antes de instalar los requisitos:
+
+```text
+python -m pip install torch --index-url https://download.pytorch.org/whl/cu130
+python -m pip install -r requirements.txt
+```
+
+`cu130` identifica la compilación de PyTorch para CUDA 13.0; no se cambia el nombre
+del índice para hacerlo coincidir con la versión máxima que indique el controlador.
+El índice ofrece paquetes para Python 3.11 en Windows y Linux. Consulta las
+[instrucciones oficiales de PyTorch](https://pytorch.org/get-started/previous-versions/)
+y los [paquetes cu130](https://download.pytorch.org/whl/cu130/torch/).
+
+**Sin GPU compatible (CPU, Windows o Linux):**
+
+```text
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+```
+
+**Mac con Apple Silicon (MPS):** utiliza Python nativo para Apple Silicon y la
+instalación normal de PyTorch, sin índices CUDA:
+
+```text
+python -m pip install torch
+python -m pip install -r requirements.txt
+```
+
+Sentence Transformers selecciona automáticamente CUDA, MPS o CPU según lo que esté
+disponible; MovieMatch no fija `device`. En CPU puede tardar más. Véase la
+[selección nativa del dispositivo](https://www.sbert.net/docs/sentence_transformer/usage/efficiency.html).
+
+`requirements.txt` se mantiene común a todos los equipos. La versión fijada de
+Sentence Transformers acepta `torch>=1.11.0`, por lo que la instalación previa de
+PyTorch desde `cu130` satisface ese requisito sin añadir otra dependencia directa.
+
+Comprueba la instalación desde el mismo entorno:
 
 ```text
 python --version
 python -c "import sys; print(sys.executable)"
 python -m pip check
+python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA de PyTorch:', torch.version.cuda); print('CUDA disponible:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CUDA no disponible')"
 ```
 
-Sentence Transformers instala PyTorch como dependencia. E5 funciona en CPU y utiliza
-aceleración compatible (CUDA o MPS) cuando está disponible. No hace falta configurar
-una GPU para ejecutar el proyecto; en CPU la carga inicial puede tardar más.
+En NVIDIA, `torch.cuda.is_available()` debe devolver `True`. En Mac es normal que
+CUDA sea `False`; comprueba MPS con:
+
+```text
+python -c "import torch; print('MPS disponible:', torch.backends.mps.is_available())"
+```
+
+El cargador y las búsquedas imprimen `Dispositivo del modelo E5: ...` usando
+`modelo.device`: por ejemplo, `cuda:0`, `mps` o `cpu`. En Streamlit el mensaje aparece
+en la terminal que ejecuta la aplicación. Esta salida identifica el dispositivo
+real del modelo; la disponibilidad de CUDA por sí sola no muestra dónde está E5.
+No ejecutes el cargador solo para comprobarlo: reconstruye la colección.
 
 ## 5. Descarga y ubicación de los datasets
 
