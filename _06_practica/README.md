@@ -185,8 +185,13 @@ reutilizarse. Si interrumpes el ejercicio, ejecuta `eliminar` cuando puedas cont
 
 ```text
 python -c "from _04_consultas import motor_nebula; from pprint import pprint; print(motor_nebula.usuarios()[:10]); pprint(motor_nebula.perfil(1)[:5])"
-python -c "from _04_consultas import motor_nebula; from pprint import pprint; perfil=motor_nebula.perfil(1); pprint(motor_nebula.colaborativas(1,perfil))"
+python -c "from _04_consultas import motor_nebula; from pprint import pprint; valoradas=motor_nebula.perfil(1); pprint(motor_nebula.colaborativas(1,valoradas))"
 ```
+
+`perfil(1)` devuelve diccionarios con una única clave, por ejemplo `{"movieId": 1}`.
+La muestra `[:5]` no tiene orden garantizado: no representa las mejores notas ni
+las últimas valoraciones. No incluye títulos ni puntuaciones. La lista completa
+se pasa a `colaborativas()` para excluir todas las películas ya valoradas.
 
 Compara usuario 1 y usuario 2. Las colaborativas usan hasta 30 vecinos con al menos
 tres favoritas compartidas (nota ≥4), excluyen lo valorado y devuelven hasta cinco.
@@ -208,10 +213,8 @@ try:
     pprint(ejecutar(sesion, 'SHOW HOSTS'))
     pprint(ejecutar(sesion, 'MATCH (u:Usuario)-[v:VALORA]->(p:Pelicula)-[:PERTENECE_A]->(g:Genero) WHERE id(u) == "usuario:1" RETURN p.Pelicula.titulo AS titulo, v.puntuacion AS nota, g.Genero.nombre AS genero LIMIT 10'))
 finally:
-    try:
-        sesion.release()
-    finally:
-        pool.close()
+    sesion.release()
+    pool.close()
 
 exit()
 ```

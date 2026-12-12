@@ -26,7 +26,7 @@ def usuarios():
     return [usuario["userId"] for usuario in usuarios_recuperados]
 
 
-# Obtiene todas las películas valoradas por un usuario.
+# Obtiene los identificadores de las películas valoradas por un usuario.
 def perfil(user_id):
 
     # 1. Conectar con NebulaGraph.
@@ -34,14 +34,10 @@ def perfil(user_id):
 
     try:
         # 2. Consultar las películas valoradas por el usuario.
-        # Ordenar las películas de mayor a menor puntuación.
         peliculas_valoradas = ejecutar(sesion, f"""
-            MATCH (u:Usuario)-[v:VALORA]->(p:Pelicula)
+            MATCH (u:Usuario)-[:VALORA]->(p:Pelicula)
             WHERE id(u) == "usuario:{int(user_id)}"
-            RETURN p.Pelicula.movieId AS movieId,
-                   p.Pelicula.titulo AS titulo,
-                   v.puntuacion AS puntuacion
-            ORDER BY puntuacion DESC, movieId
+            RETURN p.Pelicula.movieId AS movieId
         """)
 
     finally:
