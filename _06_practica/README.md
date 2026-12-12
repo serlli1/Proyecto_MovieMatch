@@ -1,4 +1,4 @@
-# Práctica de terminal: MovieMatch
+# Práctica de MovieMatch: terminal y Streamlit
 
 Esta carpeta contiene los ejercicios para los compañeros, separados del programa.
 Los comandos se ejecutan desde la raíz del repositorio con `.venv` activado.
@@ -117,10 +117,13 @@ Esperado: ID 1, Toy Story, año, géneros, sinopsis, `imdbId`.
 
 ### 6. Buscar por significado
 
-```text
-python -m _05_aplicacion.buscar "Un hombre descubre que vive en una realidad simulada" --limite 3
-python -m _05_aplicacion.buscar "A man discovers that his reality is a computer simulation" --limite 3
-```
+Abre Streamlit siguiendo el README y entra en «Buscar películas».
+Selecciona género «Todos», el intervalo completo de años y tres resultados.
+
+1. Escribe «Un hombre descubre que vive en una realidad simulada» y pulsa
+   «Buscar películas». Anota los títulos y las similitudes.
+2. Sustituye el texto por «A man discovers that his reality is a computer simulation»,
+   conserva los filtros y vuelve a pulsar el botón. Compara los resultados.
 
 Obtendrás hasta tres películas con sinopsis y similitud; no se exige un orden fijo
 entre idiomas. Las consultas usan `query: `; los documentos se cargaron con `passage: `.
@@ -128,12 +131,17 @@ entre idiomas. Las consultas usan `query: `; los documentos se cargaron con `pas
 
 ### 7. Comparar filtros y parámetros
 
-```text
-python -m _05_aplicacion.buscar "aventuras en el espacio" --limite 5
-python -m _05_aplicacion.buscar "aventuras en el espacio" --genero "Ciencia ficción" --limite 5
-python -m _05_aplicacion.buscar "aventuras en el espacio" --desde 1990 --hasta 2010 --limite 5
-python -m _05_aplicacion.buscar "aventuras en el espacio" --genero "Ciencia ficción" --desde 1990 --hasta 2010 --limite 3
-```
+En «Buscar películas», escribe «aventuras en el espacio» y realiza estas cuatro
+búsquedas. Pulsa «Buscar películas» después de cada cambio y anota los resultados:
+
+| Búsqueda | Género | Intervalo de años | Número de resultados |
+|---|---|---|---:|
+| Sin filtros | Todos | Completo | 5 |
+| Solo género | Ciencia ficción | Completo | 5 |
+| Solo años | Todos | 1990–2010 | 5 |
+| Filtros combinados | Ciencia ficción | 1990–2010 | 3 |
+
+Al pasar a «Solo años», vuelve a seleccionar «Todos» para aislar el efecto del año.
 
 Comprueba géneros, años y número de resultados. Los límites de año son inclusivos;
 las películas sin año quedan fuera cuando se restringe el intervalo.
@@ -313,7 +321,8 @@ los usuarios 1 y 2 sin películas ya valoradas. Los 9.492 payloads restantes
 coinciden con la referencia. AppTest con servicios reales comprobó búsqueda,
 filtros, navegación y ambos perfiles. El navegador mostró el arranque, el recuento
 y el Top 10; las interacciones completas se comprobaron mediante AppTest.
-También se ejecutaron los ejercicios Python y el buscador por terminal.
+También se ejecutaron los ejercicios Python y el entonces disponible buscador por terminal.
+Este registro es histórico: la interfaz actual de búsqueda es Streamlit.
 
 Sintaxis, importaciones, enlaces relativos, exclusiones de Git, huellas de las
 fuentes y preservación de algoritmos comprobadas. No se regeneraron embeddings,
@@ -335,7 +344,8 @@ posterior confirmó igualdad de todos los vectores y demás campos, así como de
 
 NebulaGraph solo se consultó: 9.474 películas, 610 usuarios, 19 géneros,
 100.242 valoraciones y 21.502 relaciones película–género. Se ejecutaron búsquedas
-sin filtros y con filtros, terminal, Top 10, preferencias y recomendaciones de los
+sin filtros y con filtros, la interfaz de terminal disponible en aquella revisión,
+Top 10, preferencias y recomendaciones de los
 usuarios 1 y 2, además de AppTest con servicios reales y los ejercicios Python.
 Sintaxis, importaciones, enlaces y huellas de las fuentes comprobados. No se
 regeneraron embeddings ni se ejecutaron cargadores contra las bases.

@@ -26,7 +26,7 @@ _01_datos/02_procesados/nebula/       # cuatro CSV del grafo
 _02_integracion/                      # preparación con IMDb
 _03_cargas/                           # importación inicial
 _04_consultas/                        # Qdrant y NebulaGraph
-_05_aplicacion/                       # Streamlit y terminal
+_05_aplicacion/                       # Streamlit
 _06_practica/                         # ejercicios
 ```
 
@@ -34,7 +34,7 @@ _06_practica/                         # ejercicios
 ```text
 MovieLens + TMDB → Python → catálogo JSON → cargador E5 → Qdrant
                         └→ cuatro CSV → cargador → NebulaGraph
-Streamlit y terminal → consultas → Qdrant / NebulaGraph
+Streamlit → consultas → Qdrant / NebulaGraph
 ```
 
 El JSON desacopla la integración de la carga; la aplicación consulta Qdrant y
@@ -255,7 +255,7 @@ Espera `Carga completada: 9492 películas en 'peliculas_e5'`. Comprueba el recue
 python -c "from qdrant_client import QdrantClient; from _03_cargas.cargar_qdrant import URL_QDRANT, COLECCION; db=QdrantClient(url=URL_QDRANT, timeout=30); print(db.count(COLECCION, exact=True)); db.close()"
 ```
 
-## 10. Ejecución de Streamlit y del buscador por terminal
+## 10. Ejecución de Streamlit
 
 ```text
 python -m streamlit run _05_aplicacion/app.py --server.address 127.0.0.1
@@ -274,11 +274,9 @@ Abre [MovieMatch](http://127.0.0.1:8501). El selector horizontal ejecuta solo la
   valorado, ordenadas por apoyos, media e ID. También muestra los géneros favoritos.
   Qdrant aporta la sinopsis y los géneros de las recomendaciones.
 
-Para buscar desde otra terminal con el entorno activado:
-
-```text
-python -m _05_aplicacion.buscar "aventuras en el espacio" --genero "Ciencia ficción" --desde 1990 --hasta 2010 --limite 5
-```
+Para probar los filtros en «Buscar películas», escribe «aventuras en el espacio»,
+selecciona «Ciencia ficción», acota los años a 1990–2010 y elige cinco resultados.
+Pulsa «Buscar películas» para ejecutar la consulta.
 
 La similitud coseno no es una probabilidad. Las sinopsis son principalmente inglesas;
 E5 permite formular consultas en distintos idiomas.
@@ -307,7 +305,7 @@ son para uso local. Las conexiones se configuran opcionalmente con `QDRANT_URL`,
 
 ## 12. Ejercicios de la práctica
 
-La [práctica de terminal](_06_practica/README.md) incluye los ejercicios de integración en Python, búsquedas,
+La [práctica](_06_practica/README.md) incluye los ejercicios de integración en Python, búsquedas,
 filtros, CRUD aislado de Qdrant y consultas nGQL. El CRUD utiliza exclusivamente
 `moviematch_practica`, sin modificar el catálogo principal.
 
