@@ -118,7 +118,6 @@ def mostrar_buscador():
                 tarjeta_pelicula(resultado.payload or {}, puesto, similitud=resultado.score)
         else:
             st.info("No se encontraron películas con estos filtros. Prueba otros criterios.")
-        st.caption("La similitud coseno no es una probabilidad ni un porcentaje de acierto.")
 
 
 def mostrar_top():

@@ -81,47 +81,31 @@ py -3.11 -m venv .venv
 Si PowerShell bloquea la activación, utiliza `.\.venv\Scripts\python.exe`
 en lugar de `python` en los comandos siguientes, sin activar el entorno.
 
-Con el entorno activado, instala primero PyTorch según el equipo y después los
-requisitos del proyecto. No se necesitan `torchvision` ni `torchaudio`.
-
-**NVIDIA reciente, como la RTX 5060 (Windows o Linux, Python 3.11):**
-
-Con un controlador NVIDIA compatible con CUDA 13.0, utiliza el índice oficial
-`cu130` antes de instalar los requisitos:
+Con el entorno activado, instala todas las dependencias con un único comando:
 
 ```text
-python -m pip install torch --index-url https://download.pytorch.org/whl/cu130
 python -m pip install -r requirements.txt
 ```
 
-`cu130` identifica la compilación de PyTorch para CUDA 13.0; no se cambia el nombre
-del índice para hacerlo coincidir con la versión máxima que indique el controlador.
-El índice ofrece paquetes para Python 3.11 en Windows y Linux. Consulta las
-[instrucciones oficiales de PyTorch](https://pytorch.org/get-started/previous-versions/)
-y los [paquetes cu130](https://download.pytorch.org/whl/cu130/torch/).
+`requirements.txt` añade el índice oficial `cu132` y selecciona PyTorch según el
+sistema operativo:
 
-**Sin GPU compatible (CPU, Windows o Linux):**
+- **Windows x64, Python 3.11:** instala `torch==2.15.0+cu132`, con soporte CUDA 13.2.
+  Para usar una GPU NVIDIA se necesita un controlador compatible con CUDA 13.2.
+  En equipos sin GPU NVIDIA también se instala ese paquete; el modelo utilizará
+  CPU cuando CUDA no esté disponible. La descarga incluye soporte CUDA aunque no se use.
+- **macOS con Apple Silicon:** la condición de Windows no se aplica. PyTorch se
+  resuelve como dependencia de Sentence Transformers, sin fijar su versión aquí.
+  Utiliza Python nativo para Apple Silicon; el modelo empleará MPS si está disponible
+  y CPU en caso contrario. La resolución comprobada con Python 3.11 selecciona
+  PyTorch 2.15.0 para macOS 14 o posterior; equipos con versiones anteriores de
+  macOS necesitan una comprobación específica de compatibilidad.
 
-```text
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements.txt
-```
-
-**Mac con Apple Silicon (MPS):** utiliza Python nativo para Apple Silicon y la
-instalación normal de PyTorch, sin índices CUDA:
-
-```text
-python -m pip install torch
-python -m pip install -r requirements.txt
-```
-
-Sentence Transformers selecciona automáticamente CUDA, MPS o CPU según lo que esté
-disponible; MovieMatch no fija `device`. En CPU puede tardar más. Véase la
-[selección nativa del dispositivo](https://www.sbert.net/docs/sentence_transformer/usage/efficiency.html).
-
-`requirements.txt` se mantiene común a todos los equipos. La versión fijada de
-Sentence Transformers acepta `torch>=1.11.0`, por lo que la instalación previa de
-PyTorch desde `cu130` satisface ese requisito sin añadir otra dependencia directa.
+La selección del paquete depende del sistema operativo, no de detectar la GPU.
+Sentence Transformers selecciona automáticamente el dispositivo disponible;
+MovieMatch no fija `device`. No se instalan `torchvision` ni `torchaudio`.
+Consulta el [paquete oficial para Python 3.11 y Windows x64](https://download.pytorch.org/whl/cu132/torch/)
+y la [selección nativa del dispositivo](https://www.sbert.net/docs/sentence_transformer/usage/efficiency.html).
 
 Comprueba la instalación desde el mismo entorno:
 
