@@ -86,9 +86,7 @@ def colaborativas(user_id, valoradas):
 
     # 1. Obtener los identificadores de las películas ya valoradas.
     # Estas películas no deben aparecer en las recomendaciones.
-    peliculas_excluidas = [
-        pelicula["movieId"] for pelicula in valoradas
-    ]
+    peliculas_excluidas = [pelicula["movieId"] for pelicula in valoradas]
 
     # 2. Conectar con NebulaGraph.
     pool, sesion = conectar()
@@ -99,8 +97,7 @@ def colaborativas(user_id, valoradas):
         # Exigir al menos tres películas favoritas en común.
         # Seleccionar como máximo los 30 usuarios con más coincidencias.
         usuarios_similares = ejecutar(sesion, f"""
-            MATCH (u:Usuario)-[a:VALORA]->(comun:Pelicula)
-                  <-[b:VALORA]-(vecino:Usuario)
+            MATCH (u:Usuario)-[a:VALORA]->(comun:Pelicula)<-[b:VALORA]-(vecino:Usuario)
             WHERE id(u) == "usuario:{int(user_id)}"
                   AND id(vecino) != id(u)
                   AND a.puntuacion >= 4
@@ -118,11 +115,9 @@ def colaborativas(user_id, valoradas):
             return []
 
         # 5. Obtener los identificadores de los usuarios similares.
-        ids_vecinos = [
-            usuario["vid"] for usuario in usuarios_similares
-        ]
+        ids_vecinos = [usuario["vid"] for usuario in usuarios_similares]
 
-        # 6. Buscar películas valoradas positivamente por los usuarios similares.
+        # 6. Buscar películas nuevas valoradas positivamente por los usuarios similares.
         # Excluir las películas que el usuario ya ha valorado.
         # Cada usuario similar cuenta como un apoyo.
         # Seleccionar las cinco películas con más apoyos.
@@ -159,11 +154,9 @@ def generos_favoritos(user_id):
         # 2. Calcular la puntuación media del usuario para cada género.
         # Considerar únicamente géneros con al menos cinco películas valoradas.
         generos = ejecutar(sesion, f"""
-            MATCH (u:Usuario)-[v:VALORA]->(:Pelicula)
-                  -[:PERTENECE_A]->(g:Genero)
+            MATCH (u:Usuario)-[v:VALORA]->(:Pelicula)-[:PERTENECE_A]->(g:Genero)
             WHERE id(u) == "usuario:{int(user_id)}"
-            WITH g, count(v) AS peliculas,
-                    avg(v.puntuacion) AS media
+            WITH g, count(v) AS peliculas, avg(v.puntuacion) AS media
             WHERE peliculas >= 5
             RETURN g.Genero.nombre AS genero,
                    peliculas,
