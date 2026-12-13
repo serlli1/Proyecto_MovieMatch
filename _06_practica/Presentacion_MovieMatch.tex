@@ -1,0 +1,480 @@
+% Compilar dos veces con pdfLaTeX. Exposición principal de 13 minutos.
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{helvet,booktabs,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{182D48}
+\definecolor{slate}{HTML}{49617A}
+\definecolor{q}{HTML}{A62450}
+\definecolor{g}{HTML}{006C64}
+\definecolor{paper}{HTML}{EFF3F7}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=ink}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{frametitle}{\vspace{4mm}\strut\Large\bfseries\insertframetitle\par\vspace{1mm}\color{slate!35}\hrule}
+\newif\ifbackup
+\setbeamertemplate{footline}{\hspace{9mm}\parbox{14.2cm}{\color{slate}\hrule\vspace{2mm}
+\footnotesize\textbf{MovieMatch}\quad\ifbackup Material de respaldo\else Universidad de Sevilla\fi
+\hfill\bfseries\ifbackup A\number\numexpr\value{framenumber}-12\relax\else\insertframenumber\ / 12\fi}\vspace{3mm}}
+\setlength{\parskip}{3pt}
+\newcommand{\hd}[2]{\par{\large\bfseries\color{#1}#2\par}\smallskip}
+\newcommand{\pin}[2]{\textbf{\color{#1}#2}}
+\newcommand{\msg}[1]{\par\medskip{\centering\bfseries\color{ink}#1\par}}
+\newcommand{\paircols}[2]{\begin{columns}[T,onlytextwidth]\column{.475\linewidth}\raggedright #1\column{.475\linewidth}\raggedright #2\end{columns}}
+\newcommand{\flow}[1]{\par\centering\resizebox{\linewidth}{!}{\begin{tikzpicture}#1\end{tikzpicture}}\par}
+\tikzset{box/.style={fill=#1!8,draw=#1!40,rounded corners=2pt,text=#1,align=center,inner sep=6pt,minimum height=10mm,font=\bfseries},arr/.style={-{Stealth[length=2.2mm]},thick,draw=slate},lab/.style={font=\small,text=slate,align=center}}
+\title{MovieMatch}
+\author{Sergi Muñoz Aguiló y Sergio Ramírez Ricoy}
+\date{Diciembre de 2026}
+\begin{document}
+% 1 · 20 s. Presentar los dos tipos de consulta que conviven en la aplicación.
+\begin{frame}[plain]
+\pin{ink}{Universidad de Sevilla}\hfill Diciembre de 2026\par
+Escuela Técnica Superior de Ingeniería
+\vspace{8mm}
+
+{\fontsize{32}{36}\selectfont\bfseries MovieMatch\par}
+\begin{tikzpicture}\fill[q](0,0)rectangle(2,.07);\fill[g](2,0)rectangle(4,.07);\end{tikzpicture}\par
+{\large Integración de bases de datos vectoriales y de grafos para la\\ búsqueda y recomendación de películas.\par}
+\vspace{7mm}
+\textbf{Sergi Muñoz Aguiló y Sergio Ramírez Ricoy}\par
+{\color{slate}Máster en Ingeniería de Telecomunicación\\
+Agregación y Presentación de Datos en IoT}
+\end{frame}
+
+% 2 · 45 s. Una descripción y un historial responden a necesidades diferentes.
+\begin{frame}{¿Cómo encontrar una película sin conocer su título?}
+\paircols{
+\hd{q}{Búsqueda por contenido}
+{\large «Una expedición espacial que busca un planeta habitable».\par}
+\medskip
+Buscamos una historia por su significado, aunque la sinopsis use otras palabras.
+}{
+\hd{g}{Recomendación personalizada}
+{\large ¿Qué películas gustan a quienes comparten mis preferencias?\par}
+\medskip
+Las valoraciones de la comunidad permiten descubrir películas que aún no hemos valorado.
+}
+\vspace{8mm}
+\centering
+{\Large\bfseries\textcolor{q}{Qdrant} + \textcolor{g}{NebulaGraph} = MovieMatch\par}
+\medskip
+Los datos y las consultas determinan qué motor conviene utilizar.
+\end{frame}
+
+% 3 · 60 s. Seguir las ramas de carga desde la izquierda y las consultas desde la derecha.
+\begin{frame}{Arquitectura de MovieMatch}
+\flow{
+\node[lab,anchor=west] at (-1,2.1){\bfseries 01 \quad Preparación y carga inicial};
+\node[lab] at (13,2.1){\bfseries 02 \quad Consultas};
+\draw[slate,dashed,rounded corners] (8.35,-1.85) rectangle (11.52,2.45);
+\node[lab] at (9.94,2.1){Docker Compose};
+\foreach \y/\src/\file/\loader/\db/\cc in {1/MovieLens/Catálogo JSON/E5/Qdrant/q,-1/TMDB/Cuatro CSV/nGQL/NebulaGraph/g}{
+\node[box=ink](s\cc) at (0,\y){\src};
+\node[box=ink](f\cc) at (4.72,\y){\file};
+\node[box=ink](l\cc) at (7.14,\y){\loader};
+\node[box=\cc,minimum width=27mm](d\cc) at (9.94,\y){\db};
+\draw[arr](f\cc)--(l\cc);
+\draw[arr](l\cc)--(d\cc);}
+\node[box=ink](etl) at (2.24,0){ETL\\Python};
+\node[box=ink](app) at (13,0){Python\\Streamlit};
+\foreach \i in {q,g}{
+\draw[arr](s\i)--(etl);\draw[arr](etl)--(f\i);
+\draw[arr,Stealth-Stealth](app)--(d\i);}
+\node[lab] at (7.16,.22){Vectores};
+\node[lab] at (6.7,-1.83){Vértices y aristas};
+\node[lab] at (13,1.27){Texto con E5};
+\node[lab] at (13,-1.28){Perfiles y listas};
+}
+\msg{Los archivos procesados se utilizan para la carga inicial.\\La aplicación consulta directamente las bases de datos.}
+\end{frame}
+
+% 4 · 55 s. La unión por identificadores evita confundir títulos o traducciones.
+\begin{frame}{Integración de MovieLens y TMDB}
+\flow{
+\node[box=ink](a) at (0,0){\texttt{movies.csv}\\\normalfont movieId, title, genres};
+\node[box=ink](b) at (5.25,0){\texttt{links.csv}\\\normalfont movieId, imdbId};
+\node[box=ink](c) at (11.17,0){\texttt{movies\_metadata.csv}\\\normalfont imdb\_id, overview, release\_date};
+\draw[arr](a)--node[above,lab]{movieId}(b);
+\draw[arr](b)--node[above,lab]{imdbId}node[below,lab]{prefijo \texttt{tt}}(c);
+\node[lab] at (2.5,1){\bfseries MovieLens};
+\node[lab] at (11.17,1){\bfseries TMDB};
+\node[box=ink](d) at (2.5,-1.96){\texttt{ratings.csv}\quad\normalfont userId, movieId, rating};
+\draw[arr](d.north -| a.south)--node[right,lab]{movieId}(a.south);
+\node[align=left,anchor=west] at (7.3,-1.6){\textbf{imdbId} enlaza las fuentes.\\\textbf{movieId} identifica cada película\\en MovieMatch.};
+}
+\vspace{4mm}
+\paircols{\hd{ink}{Título y año}
+Separamos el año del título de MovieLens. Si falta, usamos el año de estreno de TMDB.}{
+\hd{ink}{Texto y tipos de datos}
+Normalizamos y traducimos géneros, limpiamos sinopsis y convertimos los campos numéricos.}
+\end{frame}
+
+% 5 · 70 s. Los conjuntos se solapan por diseño. Las 18 películas siguen siendo buscables.
+\begin{frame}{Del catálogo original a las bases de datos}
+\pin{slate}{Carga inicial}\quad Una sinopsis válida tiene al menos 40 caracteres tras la limpieza.
+\medskip
+\flow{
+\foreach \x/\n/\cc/\t/\s in {0/9.742/ink/Catálogo JSON/Todo MovieLens,5.25/9.492/q/Qdrant/Sinopsis válida,10.5/9.474/g/NebulaGraph/Sinopsis válida y algún voto}{
+\node[box=\cc,minimum width=36mm,minimum height=20mm](n\cc) at (\x,0){\t\\[3pt]\LARGE \n\\[2pt]\normalfont\small\s};}
+\draw[arr](nink)--node[above]{$-250$}(nq);
+\draw[arr](nq)--node[above]{$-18$}(ng);
+}
+\medskip
+\pin{g}{610 usuarios}\quad y \pin{g}{100.242 valoraciones} de las 100.836 originales en el grafo.\par
+El ETL produce un catálogo JSON y cuatro CSV de películas, usuarios, valoraciones y relaciones entre películas y géneros.
+\msg{Cada base recibe los datos necesarios para las consultas que debe resolver.}
+\end{frame}
+
+% 6 · 65 s. El identificador también permite recuperar el punto sin vectorizar una consulta.
+\begin{frame}{Qdrant: representación de una película}
+\hd{q}{Un punto de la colección \texttt{peliculas\_e5}}
+\flow{
+\fill[q!6](0,0)rectangle(14,2.65);
+\draw[q,thick](0,0)rectangle(14,2.65)(3,0)--(3,2.65)(8,0)--(8,2.65);
+\foreach \x/\name in {1.5/ID,5.5/Vector,11/Payload}
+\node[text=q,font=\large\bfseries] at (\x,2.12){\name};
+\node[align=center] at (1.5,.95){\texttt{movieId}\\[4pt]Clave común};
+\node[align=center] at (5.5,.95){Embedding E5\\de 768 dimensiones\\[4pt]Búsqueda por significado};
+\node[align=center] at (11,.95){\texttt{movieId, titulo, anio}\\\texttt{generos, imdbId, sinopsis}\\[4pt]Datos descriptivos};
+}
+\vspace{5mm}
+\paircols{\hd{q}{Distancia de coseno}
+Qdrant compara la orientación del vector de consulta con la de cada película candidata.}{
+\hd{q}{Índices para los filtros}
+\texttt{generos} usa un índice \texttt{keyword} para categorías y \texttt{anio} uno \texttt{integer} para intervalos.}
+\end{frame}
+
+% 7 · 75 s. El mismo modelo permite buscar en español sobre sinopsis principalmente en inglés.
+\begin{frame}{Del significado del texto a la búsqueda vectorial}
+\textbf{\texttt{intfloat/multilingual-e5-base}}\quad Multilingüe, hasta 512 tokens y vectores normalizados.
+\medskip
+\flow{
+\foreach \y/\stage/\src/\pre/\vec/\op in {0/Carga/Sinopsis + géneros/passage/Película/Guardar en Qdrant,-1.14/Búsqueda/Descripción/query/Consulta/query\_points()}{
+\node[anchor=west,font=\bfseries] at (-1.9,\y){\stage};
+\node[box=ink,minimum width=34mm,minimum height=8mm](a) at (2,\y){\src};
+\node[box=ink,minimum width=20mm,minimum height=8mm](b) at (5.16,\y){\texttt{\pre:}};
+\node[box=ink,minimum height=8mm](c) at (7.12,\y){E5};
+\node[align=center](d) at (9.04,\y){Vector\\\vec};
+\node[box=q,minimum width=35mm,minimum height=8mm](e) at (12.27,\y){\op};
+\draw[arr](a)--(b);\draw[arr](b)--(c);\draw[arr](c)--(d);\draw[arr](d)--(e);}
+}
+\medskip
+\begin{columns}[c,onlytextwidth]
+\column{.26\linewidth}\centering
+\begin{tikzpicture}[scale=.78]
+\draw[arr,ink](0,0)--(2.4,.7)node[right]{$q$};
+\draw[arr,q](0,0)--(2.1,1.35)node[right]{$v$};
+\draw[arr,slate](0,0)--(-.6,1.45)node[left]{$w$};
+\end{tikzpicture}
+\column{.36\linewidth}\centering
+$\displaystyle\mathrm{coseno}(q,v)=\frac{q\cdot v}{\|q\|\,\|v\|}$\par
+\small Esquema en 2D de vectores con 768 componentes.
+\column{.34\linewidth}
+\pin{q}{Filtros y límite}\par Género, intervalo de años y número máximo de resultados.
+\end{columns}
+\msg{E5 genera los vectores. Qdrant aplica los filtros y busca por similitud.}
+\end{frame}
+
+% 8 · 60 s. Leer las aristas en el sentido de las flechas.
+\begin{frame}{NebulaGraph: representación de las relaciones}
+\flow{
+\foreach \x/\name/\num/\props in {0/Usuario/610/{userId: int},5.7/Pelicula/9.474/{movieId: int\\\normalfont\small\ttfamily titulo: string\\\normalfont\small\ttfamily anio: int NULL},11.56/Genero/19/{nombre: string}}{
+\node[box=g,minimum width=29mm,minimum height=23mm](\name) at (\x,0){\large\name\\[4pt]\normalfont\small\ttfamily\props};
+\node[font=\LARGE\bfseries,text=g] at (\x,1.77){\num};}
+\draw[arr,g](Usuario)--node[above,font=\bfseries]{VALORA}node[below]{100.242}(Pelicula);
+\draw[arr,g](Pelicula)--node[above,font=\small\bfseries]{PERTENECE\_A}node[below]{21.502}(Genero);
+\node[lab] at (2.84,-1.65){\texttt{puntuacion: double}};
+\node[lab] at (8.65,-1.65){Sin propiedades};
+}
+\medskip
+\centering Un usuario puede valorar varias películas y cada película puede pertenecer a varios géneros.
+\msg{El grafo convierte las valoraciones y los géneros en relaciones directamente consultables.}
+\end{frame}
+
+% 9 · 100 s. Explicar por qué la cuarta película sigue siendo candidata y qué cuenta como apoyo.
+\begin{frame}{Recomendaciones basadas en usuarios similares}
+\flow{
+\fill[g!10](9.95,-1.43)rectangle(13.45,.46);
+\foreach \x/\t/\a/\b in {3/Órbita/5/4,5.45/El viaje/4/5,7.9/La señal/5/5,11.7/Mar de luz/Sin valorar/4}{
+\node[font=\bfseries] at (\x,.15){\t};
+\node at (\x,-.5){\a};\node at (\x,-1.12){\b};}
+\node[anchor=west,font=\bfseries] at (0,-.5){Usuario A};
+\node[anchor=west,font=\bfseries] at (0,-1.12){Usuario B};
+\node[anchor=west,lab] at (0,.15){Ejemplo ficticio};
+\draw[g,thick](2.15,-1.48)--(8.81,-1.48);
+\node[text=g] at (5.48,-1.85){Tres favoritas compartidas};
+\node[text=g,font=\bfseries] at (11.7,-1.85){Recomendada para A};
+}
+\medskip
+\paircols{
+\hd{g}{1. Buscar vecinos}
+La primera consulta nGQL exige al menos tres películas que ambos hayan puntuado con 4 o más.\par
+Selecciona hasta 30 vecinos por número de coincidencias.
+}{
+\hd{g}{2. Elegir hasta cinco películas}
+La segunda consulta nGQL toma notas de 4 o más y excluye todo lo valorado por A.\par
+Cada vecino distinto que puntúa así una película aporta \pin{g}{un apoyo}.
+}
+\msg{Orden de selección\quad Apoyos $\downarrow$\quad Media $\downarrow$\quad \texttt{movieId} $\uparrow$}
+\end{frame}
+
+% 10 · 65 s. La recuperación de metadatos de una recomendación se hace por ID.
+\begin{frame}{Dos bases de datos, una única aplicación}
+\paircols{
+\hd{ink}{Buscar películas}
+\pin{q}{Qdrant} busca por significado y aporta los filtros y metadatos del catálogo.\par
+\pin{g}{NebulaGraph} calcula el Top 10 por nota media con un mínimo de 20 votos por película.
+}{
+\hd{ink}{Para ti}
+\pin{g}{NebulaGraph} recomienda películas y ordena los géneros por nota media con al menos cinco películas valoradas por género.\par
+\pin{q}{Qdrant} recupera sinopsis y géneros.
+}
+\vspace{5mm}
+\flow{
+\node[box=g](a) at (0,0){NebulaGraph};
+\node[align=center](b) at (3,0){Lista de \texttt{movieId}\\recomendados};
+\node[box=q](c) at (6,0){Qdrant\\\texttt{retrieve()}};
+\node[box=ink](d) at (9,0){Python\\combina datos};
+\node[box=ink](e) at (12.1,0){Streamlit\\muestra la ficha};
+\draw[arr](a)--(b);\draw[arr](b)--(c);\draw[arr](c)--(d);\draw[arr](d)--(e);}
+\msg{Python relaciona los resultados de ambos motores mediante \texttt{movieId}.}
+\centering La recuperación por ID evita generar otro embedding y repetir la búsqueda vectorial.
+\end{frame}
+
+% 11 · 120 s. Antes de exponer, preparar las bases, Streamlit y el usuario de prueba.
+\begin{frame}{MovieMatch en funcionamiento}
+\paircols{
+\hd{q}{1. Búsqueda semántica}
+En \textbf{Buscar películas}, describir una expedición espacial en busca de un planeta habitable.\par
+\medskip
+Filtrar por género y años. Comparar las sinopsis y la similitud de los resultados.
+}{
+\hd{g}{2. Recomendaciones dinámicas}
+En \textbf{Para ti}, seleccionar el perfil de prueba y elegir una recomendación.\par
+\medskip
+Valorarla desde la terminal. Actualizar la vista y comprobar que la película desaparece de la lista.
+}
+\vspace{6mm}
+\flow{
+\node[box=ink](a) at (0,0){Terminal};
+\node[box=g](b) at (3.4,0){NebulaGraph\\registra el voto};
+\node[box=ink](c) at (7.2,0){Streamlit\\repite la consulta};
+\node[box=ink](d) at (11,0){Lista actualizada};
+\draw[arr](a)--(b);\draw[arr](b)--(c);\draw[arr](c)--(d);}
+\medskip
+\centering\small Preparación previa\quad Bases cargadas, aplicación abierta y perfil con cinco valoraciones iniciales.
+\end{frame}
+
+% 12 · 45 s. Cerrar la exposición. El material posterior se reserva para preguntas.
+\begin{frame}{Conclusiones}
+\large
+\pin{slate}{01}\quad Los identificadores comunes permiten integrar MovieLens y TMDB.\par
+\pin{q}{02}\quad Qdrant usa embeddings para buscar por significado.\par
+\pin{g}{03}\quad El grafo permite recomendar películas y calcular medias.\par
+\pin{slate}{04}\quad MovieMatch reúne ambos modelos en una aplicación Streamlit.\par
+\vspace{6mm}
+\centering
+\textbf{«La elección del modelo de datos depende de la naturaleza de la información y de las consultas que queremos resolver».}\par
+\vspace{5mm}
+{\normalsize MovieMatch \quad $\cdot$ \quad Gracias por vuestra atención.}
+\end{frame}
+
+\pdfstringdefDisableCommands{\def\translate#1{Respaldo}}
+\appendix
+\backuptrue
+
+\begin{frame}{Decisiones del ETL y calidad de los datos}
+\paircols{
+\hd{ink}{Integración en Python}
+Dos diccionarios enlazan \texttt{movieId} con IMDb y el código IMDb con los metadatos de TMDB. Añadimos el prefijo \texttt{tt}.\par
+Separamos título y año. Si MovieLens no indica el año, usamos TMDB. Conservamos los nulos si falta información.\par
+Traducimos los géneros con un diccionario y limpiamos espacios y saltos de línea antes de exigir 40 caracteres de sinopsis.
+}{
+\hd{ink}{Recuentos de la carga inicial}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+Películas originales&9.742\\
+Sin sinopsis válida&$-250$\\\midrule
+\pin{q}{Películas vectorizadas}&\pin{q}{9.492}\\
+Con sinopsis y sin votos&$-18$\\\midrule
+\pin{g}{Películas del grafo}&\pin{g}{9.474}\\
+\end{tabular*}
+\medskip
+
+El filtro deja fuera del grafo 594 de las 100.836 valoraciones originales.
+}
+\msg{MovieMatch define los umbrales de selección. Ambas bases admiten otros criterios.}
+\end{frame}
+
+\begin{frame}{Operaciones de Qdrant}
+\centering
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+\textbf{Operación}&\textbf{Método}&\textbf{Finalidad en MovieMatch}\\\midrule
+Preparación &\texttt{create\_collection()}&Crear la colección vectorial.\\
+&\texttt{create\_payload\_index()}&Indexar géneros y año.\\
+Carga&\texttt{upsert()}&Insertar o reemplazar puntos.\\\midrule
+Catálogo&\texttt{count()}&Contar películas.\\
+&\texttt{facet()}&Obtener los géneros disponibles.\\
+&\texttt{scroll()}&Ordenar por año para hallar los extremos.\\\midrule
+\pin{q}{Similitud}&\texttt{query\_points()}&Buscar con un vector y filtros.\\
+\pin{q}{Identificador}&\texttt{retrieve()}&Recuperar puntos por ID.\\\midrule
+Edición&\texttt{set\_payload()}&Modificar metadatos.\\
+&\texttt{delete()}&Eliminar puntos.\\\bottomrule
+\end{tabular*}
+\end{frame}
+
+\begin{frame}{Generación y carga de embeddings}
+\hd{q}{Reconstrucción de \texttt{peliculas\_e5}}
+Si la colección existe, el cargador la elimina y la crea desde cero con sus índices. Una interrupción puede dejar la colección incompleta.
+\medskip
+\flow{
+\node[box=ink](a) at (0,0){Lote de carga\\64 películas};
+\node[box=ink](b) at (4,0){multilingual-e5-base\\Grupos de 8 textos};
+\node[box=q](c) at (8.5,0){Vectores normalizados\\768 dimensiones};
+\node[box=q](d) at (12,0){\texttt{upsert()}};
+\draw[arr](a)--(b);\draw[arr](b)--(c);\draw[arr](c)--(d);}
+\centering Cada texto incluye la sinopsis y los géneros. E5 procesa hasta 512 tokens.\par
+\vspace{5mm}
+\paircols{\hd{ink}{Cambio de año}
+Basta con actualizar el payload. El año queda fuera del texto que recibe E5.}{
+\hd{q}{Cambio de sinopsis o géneros}
+Hay que actualizar los metadatos y recalcular el vector porque cambia el texto de entrada.}
+\end{frame}
+
+\begin{frame}[fragile]{Consulta nGQL de usuarios similares}
+\pin{g}{Primera consulta}\quad El usuario 1 sirve como ejemplo de parametrización.
+\vspace{-2pt}\fontsize{9}{10.6}\selectfont
+\begin{verbatim}
+MATCH (u:Usuario)-[a:VALORA]->(comun:Pelicula)<-[b:VALORA]-(vecino:Usuario)
+WHERE id(u) == "usuario:1"
+  AND id(vecino) != id(u)
+  AND a.puntuacion >= 4
+  AND b.puntuacion >= 4
+WITH vecino, count(DISTINCT comun) AS coincidencias
+WHERE coincidencias >= 3
+RETURN id(vecino) AS vid, coincidencias
+ORDER BY coincidencias DESC, vid
+LIMIT 30
+\end{verbatim}
+\small
+\pin{g}{MATCH} localiza películas compartidas. \pin{g}{WHERE} filtra usuarios, notas y coincidencias.\par
+\pin{g}{WITH} agrupa por vecino. \pin{g}{RETURN} devuelve identificadores y recuentos.\par
+\pin{g}{ORDER BY} y \pin{g}{LIMIT} priorizan a los 30 vecinos con más coincidencias.
+\end{frame}
+
+\begin{frame}[fragile]{Consulta nGQL de películas recomendadas}
+\pin{g}{Segunda consulta}\quad Hay que completar ambas listas antes de ejecutarla.
+\vspace{-2pt}\fontsize{9}{10.6}\selectfont
+\begin{verbatim}
+MATCH (u:Usuario)-[v:VALORA]->(p:Pelicula)
+WHERE id(u) IN [...]
+  AND v.puntuacion >= 4
+  AND NOT p.Pelicula.movieId IN [...]
+RETURN p.Pelicula.movieId AS movieId,
+       p.Pelicula.titulo AS titulo,
+       p.Pelicula.anio AS anio,
+       count(DISTINCT u) AS apoyos,
+       avg(v.puntuacion) AS media
+ORDER BY apoyos DESC, media DESC, movieId
+LIMIT 5
+\end{verbatim}
+\small
+\pin{g}{Primera lista}\quad Identificadores de los vecinos seleccionados en la consulta anterior.\par
+\pin{g}{Segunda lista}\quad Identificadores de todas las películas ya valoradas por el usuario objetivo.\par
+Todos los vecinos pesan igual. La media solo incluye sus puntuaciones de 4 o más.
+\end{frame}
+
+\begin{frame}{Agregaciones sobre el grafo}
+\centering
+\texttt{Usuario} $\xrightarrow{\text{VALORA}}$ \texttt{Pelicula} $\xrightarrow{\text{PERTENECE\_A}}$ \texttt{Genero}\par
+\vspace{5mm}
+\paircols{
+\hd{g}{Top 10 de la comunidad}
+El recorrido termina en la película. Para cada título calculamos la media y los votos con \texttt{avg(v.puntuacion)} y \texttt{count(v)}.\par
+Exigimos \textbf{20 votos} como mínimo. Ordenamos por media y votos de mayor a menor, y por \texttt{movieId} ascendente.
+}{
+\hd{g}{Géneros favoritos}
+El recorrido parte del usuario y llega hasta el género. Calculamos la media de todas sus notas en cada género con al menos \textbf{cinco películas} valoradas.\par
+Mostramos hasta cinco géneros por media y número de películas descendentes, y por nombre ascendente.
+}
+\medskip
+\small Una película cuenta en cada uno de sus géneros. Un voto nuevo puede corresponder a otros géneros y dejar intactos los recuentos visibles.
+\end{frame}
+
+\begin{frame}{Despliegue de NebulaGraph y Docker}
+\hd{ink}{Cuatro servicios locales en Docker Compose}
+\flow{
+\node[box=q,minimum height=18mm](a) at (0,0){Qdrant\\Vectores\\Puerto 6333};
+\node[box=g,minimum height=18mm](b) at (4,0){graphd\\Procesa consultas\\Puerto 9669};
+\node[box=g,minimum height=18mm](c) at (8.2,0){metad\\Metadatos\\y esquemas};
+\node[box=g,minimum height=18mm](d) at (12,0){storaged\\Vértices\\y aristas};
+\draw[slate,dashed](1.8,-1.1)--(1.8,1.1);
+}
+\medskip
+\paircols{
+\hd{g}{Espacio \texttt{moviematch}}
+10 particiones y factor de replicación 1.\\
+Identificadores \texttt{FIXED\_STRING(80)}.\\
+Carga en lotes de 500 registros.
+}{
+\hd{ink}{Persistencia y disponibilidad}
+Los volúmenes Docker conservan los datos. Hay una sola instancia de cada servicio.
+}
+\msg{NebulaGraph admite despliegues distribuidos. Esta configuración local carece de alta disponibilidad.}
+\end{frame}
+
+\begin{frame}[fragile]{Aceleración mediante GPU}
+\hd{ink}{Sentence Transformers selecciona el dispositivo disponible}
+\begin{verbatim}
+modelo = SentenceTransformer("intfloat/multilingual-e5-base")
+modelo.max_seq_length = 512
+print(f"Dispositivo del modelo E5: {modelo.device}", flush=True)
+\end{verbatim}
+\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.31\linewidth}\hd{ink}{CUDA}GPU NVIDIA compatible.
+\column{.28\linewidth}\hd{ink}{MPS}GPU de Apple Silicon.
+\column{.35\linewidth}\hd{ink}{CPU}Alternativa si falta una GPU compatible.
+\end{columns}
+\vspace{5mm}
+El modelo y los parámetros se mantienen. La aceleración afecta a la generación de embeddings tanto al cargar el catálogo como al vectorizar una búsqueda.\par
+\msg{Qdrant y NebulaGraph ejecutan sus consultas al margen del dispositivo de E5.}
+\end{frame}
+
+\begin{frame}{Consistencia entre ambas bases de datos}
+\hd{ink}{El ETL prepara dos conjuntos coherentes}
+El catálogo inicial de NebulaGraph es un subconjunto del de Qdrant. Python combina los resultados mediante el \texttt{movieId} común.
+\medskip
+\flow{
+\node[box=ink](a) at (0,0){Nueva película\\con su \texttt{movieId}};
+\node[box=q](b) at (5.1,.78){Alta en Qdrant};
+\node[box=g](c) at (5.1,-.78){Alta en NebulaGraph};
+\node[align=left,anchor=west](d) at (8.1,.78){Puede aparecer en la búsqueda\\semántica al guardar su vector.};
+\node[align=left,anchor=west](e) at (8.1,-.78){Puede participar en relaciones\\al crear el vértice en el grafo.};
+\draw[arr](a)--(b);\draw[arr](a)--(c);\draw[arr](b)--(d);\draw[arr](c)--(e);}
+\medskip
+\textbf{Las escrituras son independientes.} Añadir una película solo a Qdrant deja el grafo intacto. Si cambia un título o un año compartido, hay que actualizar ambas copias. No hay sincronización automática ni transacción distribuida.
+\end{frame}
+
+\begin{frame}{Limitaciones y posibles mejoras}
+\paircols{
+\hd{ink}{Limitaciones actuales}
+Sin suficientes votos o coincidencias, el usuario se queda sin recomendaciones colaborativas.\par
+Las películas sin sinopsis válida quedan fuera del catálogo vectorial. Las valoraciones y los embeddings se usan por separado.\par
+Cada búsqueda semántica vuelve a cargar E5. Las escrituras son independientes y el despliegue local carece de alta disponibilidad.
+}{
+\hd{slate}{Mejoras aún sin implementar}
+\pin{slate}{01}\quad Reutilizar el modelo E5 en memoria entre búsquedas.\par
+\medskip
+\pin{slate}{02}\quad Combinar preferencias y similitud semántica en una recomendación híbrida.\par
+\medskip
+\pin{slate}{03}\quad Sincronizar las modificaciones de datos compartidos.\par
+\medskip
+\pin{slate}{04}\quad Medir la calidad y la latencia de las recomendaciones.
+}
+\end{frame}
+\end{document}
